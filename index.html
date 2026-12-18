@@ -5879,31 +5879,205 @@ window.addEventListener('load', updateBackupInfo);
 </script>
 
 
-<section id="cloud-panel" style="position:fixed;bottom:14px;right:14px;z-index:99999;width:min(350px,calc(100vw - 28px));background:white;border:1px solid #b8d4c5;border-radius:12px;box-shadow:0 8px 30px #0003;padding:12px;font:13px Arial;color:#123">
- <details><summary style="cursor:pointer;font-weight:bold;color:#176343">☁ Sinkronisasi Instansi (Supabase)</summary>
- <p style="font-size:12px">Mode manual aman: tarik data sebelum bekerja, lalu kirim perubahan setelah selesai. Data lokal tetap aktif.</p>
- <input id="cloud-url" placeholder="Supabase Project URL" style="width:100%;margin:3px 0;padding:7px" autocomplete="off">
- <input id="cloud-key" placeholder="Supabase anon/publishable key (bukan service_role)" style="width:100%;margin:3px 0;padding:7px" autocomplete="off">
- <input id="cloud-org" placeholder="ID instansi (UUID)" style="width:100%;margin:3px 0;padding:7px" autocomplete="off">
- <input id="cloud-email" type="email" placeholder="Email pengguna" style="width:100%;margin:3px 0;padding:7px" autocomplete="username">
- <input id="cloud-password" type="password" placeholder="Password" style="width:100%;margin:3px 0;padding:7px" autocomplete="current-password">
- <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0">
- <button type="button" onclick="cloudLogin()">Login</button><button type="button" onclick="cloudPull()">Ambil data</button><button type="button" onclick="cloudPush()">Kirim data</button><button type="button" onclick="cloudLogout()">Logout</button>
- </div><div id="cloud-status" role="status" style="font-size:12px;white-space:pre-wrap">Belum terhubung</div>
- </details></section>
+<section id="cloud-panel" style="position:fixed;bottom:14px;right:14px;z-index:99999;width:min(340px,calc(100vw - 28px));background:white;border:1px solid #b8d4c5;border-radius:12px;box-shadow:0 8px 30px #0003;padding:10px 12px;font:13px Arial;color:#123">
+ <details id="cloud-details"><summary style="cursor:pointer;font-weight:bold;color:#176343">☁ Koneksi Supabase (Langsung)</summary>
+ <div id="cloud-setup" style="display:none;border:1px solid #e2e8f0;padding:8px;border-radius:8px;margin:8px 0">
+  <strong>Pengaturan koneksi (sekali saja)</strong>
+  <input id="cloud-url" placeholder="Supabase Project URL (https://xxx.supabase.co)" style="width:100%;box-sizing:border-box;margin:3px 0;padding:7px" autocomplete="off">
+  <input id="cloud-key" placeholder="Supabase anon/publishable key (bukan service_role)" style="width:100%;box-sizing:border-box;margin:3px 0;padding:7px" autocomplete="off">
+  <input id="cloud-org" placeholder="ID instansi (UUID)" style="width:100%;box-sizing:border-box;margin:3px 0;padding:7px" autocomplete="off">
+  <div style="display:flex;gap:6px;margin-top:4px">
+   <button type="button" onclick="cloudSaveConfig()" style="padding:6px 10px;background:#176343;color:white;border:0;border-radius:6px;cursor:pointer">Simpan &amp; Hubungkan</button>
+   <button type="button" onclick="cloudToggleSetup(false)" style="padding:6px 10px;background:#e2e8f0;border:0;border-radius:6px;cursor:pointer">Tutup</button>
+  </div>
+ </div>
+ <div id="cloud-actions" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+  <button type="button" onclick="cloudPull()" style="padding:5px 10px;background:#176343;color:white;border:0;border-radius:6px;cursor:pointer;font-size:12px">⬇ Ambil Data</button>
+  <button type="button" onclick="cloudPush()" style="padding:5px 10px;background:#2563eb;color:white;border:0;border-radius:6px;cursor:pointer;font-size:12px">⬆ Simpan ke Cloud</button>
+ </div>
+ <button type="button" onclick="cloudToggleSetup()" style="font-size:11px;margin-top:2px;cursor:pointer">⚙ Pengaturan koneksi</button>
+ <div id="cloud-status" role="status" style="font-size:12px;white-space:pre-wrap;margin-top:6px">Menghubungkan ke Supabase...</div>
+ </details>
+</section>
 <script>
-/* Supabase manual synchronization: optimistic concurrency; no credentials in repository. */
-const cloudState={token:null,revision:null,dirty:false,base:null};
-const cloudStatus=(s)=>{document.getElementById('cloud-status').textContent=s};
-const cloudVal=(id)=>document.getElementById('cloud-'+id).value.trim();
-function cloudConfig(){let u=cloudVal('url').replace(/\/$/,'');if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(u))throw Error('Project URL Supabase tidak valid');const key=cloudVal('key');if(!key)throw Error('Isi anon/publishable key');const org=cloudVal('org');if(!/^[a-f0-9-]{36}$/i.test(org))throw Error('ID instansi harus UUID');return {u,key,org}}
-async function cloudRequest(path,body,auth=true){const {u,key}=cloudConfig();const headers={'apikey':key,'Content-Type':'application/json'};if(auth){if(!cloudState.token)throw Error('Login terlebih dahulu');headers.Authorization='Bearer '+cloudState.token}const res=await fetch(u+path,{method:'POST',headers,body:JSON.stringify(body)});const data=await res.json().catch(()=>({}));if(!res.ok||data?.error)throw Error(data.msg||data.error_description||data.message||data.error||'HTTP '+res.status);return data}
-async function cloudLogin(){try{const d=await cloudRequest('/auth/v1/token?grant_type=password',{email:cloudVal('email'),password:cloudVal('password')},false);if(!d.access_token)throw Error('Token tidak tersedia');cloudState.token=d.access_token;cloudState.revision=null;cloudState.base=null;cloudStatus('Login berhasil. Klik Ambil data sebelum mengedit.')}catch(e){cloudStatus('Login gagal: '+e.message)}}
-async function cloudPull(){try{if(cloudState.dirty&&!confirm('Perubahan lokal belum dikirim. Ambil data akan mengganti data lokal. Lanjutkan?'))return;const {org}=cloudConfig();const d=await cloudRequest('/rest/v1/rpc/eraport_pull',{p_org:org});if(!d||typeof d.revision!=='number')throw Error('Anda belum menjadi anggota instansi atau database belum disiapkan');if(d.payload&&Object.keys(d.payload).length){if(!confirm('Data lokal akan diganti dengan database instansi revisi '+d.revision+'. Pastikan backup JSON lokal sudah dibuat. Lanjutkan?'))return;localStorage.setItem('mdtu_db_v4',JSON.stringify(d.payload));}cloudState.revision=d.revision;cloudState.base=localStorage.getItem('mdtu_db_v4');cloudState.dirty=false;cloudStatus('Data diterima. Revisi '+d.revision+'. Muat ulang halaman untuk memperbarui tampilan.');if(d.payload&&Object.keys(d.payload).length){try{loadDashboard()}catch(e){console.warn(e)}alert('Data berhasil diambil. Buka ulang menu untuk melihat data terbaru.')} }catch(e){cloudStatus('Gagal mengambil data: '+e.message)}}
-async function cloudPush(){try{const {org}=cloudConfig();if(cloudState.revision===null)throw Error('Klik Ambil data terlebih dahulu setelah login');if(!confirm('Kirim seluruh data lokal ke database bersama? Pastikan tidak ada operator lain yang sedang mengedit.'))return;const payload=JSON.parse(localStorage.getItem('mdtu_db_v4')||'{}');const d=await cloudRequest('/rest/v1/rpc/eraport_push',{p_org:org,p_expected_revision:cloudState.revision,p_payload:payload});if(!d||d.ok!==true)throw Error('Konflik versi: operator lain sudah mengirim perubahan. Jangan timpa; ekspor backup JSON dan koordinasikan penggabungan data.');cloudState.revision=d.revision;cloudState.dirty=false;cloudState.base=localStorage.getItem('mdtu_db_v4');cloudStatus('Terkirim. Revisi '+d.revision)}catch(e){cloudStatus('Gagal mengirim: '+e.message)}}
-function cloudLogout(){cloudState.token=null;cloudState.revision=null;cloudStatus('Logout berhasil')}
-(function(){const original=localStorage.setItem.bind(localStorage);localStorage.setItem=function(k,v){if(k==='mdtu_db_v4'&&cloudState.base!==null&&v!==originalGet(k))cloudState.dirty=true;return original(k,v)};function originalGet(k){return localStorage.getItem(k)}})();
-</script>
+/* Koneksi langsung ke Supabase tanpa login (menggunakan anon/publishable key). */
+/* OPSIONAL: Isi langsung nilai default di bawah ini agar tidak perlu mengetik di browser baru. */
+const DEFAULT_SUPABASE_URL = '';
+const DEFAULT_SUPABASE_KEY = '';
+const DEFAULT_SUPABASE_ORG = '';
 
+const cloudState={revision:null,dirty:false,base:null,ready:false,saving:false,conflict:false};
+let cloudSaveTimer=null;
+const cloudConfigKey='eraport_supabase_config_v2';
+const cloudStatus=(s)=>{const el=document.getElementById('cloud-status');if(el)el.textContent=s;};
+const cloudVal=(id)=>{const el=document.getElementById('cloud-'+id);return el?el.value.trim():'';};
+function cloudToggleSetup(show){const el=document.getElementById('cloud-setup');if(el)el.style.display=(show===undefined?el.style.display==='none':show)?'block':'none';}
+
+function cloudConfig(){
+ const u=cloudVal('url').replace(/\/$/,'');
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(u))throw Error('Project URL Supabase tidak valid');
+ const key=cloudVal('key');
+ if(!key||/service_role|sb_secret_/i.test(key))throw Error('Gunakan anon/publishable key, bukan secret key');
+ const org=cloudVal('org');
+ if(!/^[a-f0-9-]{36}$/i.test(org))throw Error('ID instansi harus UUID');
+ return {u,key,org};
+}
+
+function cloudSaveConfig(){
+ try{
+  const c=cloudConfig();
+  localStorage.setItem(cloudConfigKey,JSON.stringify(c));
+  cloudToggleSetup(false);
+  cloudStatus('Pengaturan tersimpan. Menghubungkan ke Supabase...');
+  cloudAutoLoad();
+ }catch(e){
+  cloudStatus('Pengaturan gagal: '+e.message);
+ }
+}
+
+function cloudLoadConfig(){
+ if(DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_KEY && DEFAULT_SUPABASE_ORG){
+  document.getElementById('cloud-url').value=DEFAULT_SUPABASE_URL;
+  document.getElementById('cloud-key').value=DEFAULT_SUPABASE_KEY;
+  document.getElementById('cloud-org').value=DEFAULT_SUPABASE_ORG;
+  return true;
+ }
+ try{
+  const c=JSON.parse(localStorage.getItem(cloudConfigKey)||'null');
+  if(c && c.u && c.key && c.org){
+   document.getElementById('cloud-url').value=c.u;
+   document.getElementById('cloud-key').value=c.key;
+   document.getElementById('cloud-org').value=c.org;
+   return true;
+  }
+ }catch(e){}
+ return false;
+}
+
+async function cloudRequest(path,body){
+ const {u,key}=cloudConfig();
+ const headers={'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json'};
+ const res=await fetch(u+path,{method:'POST',headers,body:JSON.stringify(body)});
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok||data?.error)throw Error(data.msg||data.error_description||data.message||data.error||'HTTP '+res.status);
+ return data;
+}
+
+function cloudScheduleSave(){
+ if(!cloudState.ready||cloudState.conflict)return;
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(()=>cloudAutoSave(),1200);
+}
+
+async function cloudAutoSave(){
+ if(!cloudState.ready||cloudState.saving||cloudState.conflict||!cloudState.dirty)return;
+ cloudState.saving=true;
+ try{
+  const snapshot=localStorage.getItem('mdtu_db_v4')||'{}';
+  const {org}=cloudConfig();
+  const result=await cloudRequest('/rest/v1/rpc/eraport_push',{
+   p_org:org,p_expected_revision:cloudState.revision,p_payload:JSON.parse(snapshot)
+  });
+  if(!result||result.ok!==true){
+   cloudState.conflict=true;
+   cloudStatus('KONFLIK: Data di server berubah. Perubahan lokal tidak ditimpa. Buat backup JSON terlebih dahulu.');
+   return;
+  }
+  cloudState.revision=result.revision;
+  cloudState.base=snapshot;
+  cloudState.dirty=(localStorage.getItem('mdtu_db_v4')!==snapshot);
+  cloudStatus('Tersimpan otomatis ke Supabase • revisi '+result.revision);
+ }catch(e){
+  cloudStatus('Belum tersimpan ke server: '+e.message+'. Perubahan tetap tersimpan lokal.');
+  cloudState.conflict=true;
+ }finally{
+  cloudState.saving=false;
+  if(cloudState.dirty&&!cloudState.conflict)cloudScheduleSave();
+ }
+}
+
+async function cloudAutoLoad(){
+ try{
+  const {org}=cloudConfig();
+  const d=await cloudRequest('/rest/v1/rpc/eraport_pull',{p_org:org});
+  if(!d||typeof d.revision!=='number')throw Error('Data instansi tidak ditemukan atau akses anon belum diizinkan di Supabase');
+  const local=localStorage.getItem('mdtu_db_v4');
+  if(d.payload&&Object.keys(d.payload).length){
+   if(local&&cloudState.dirty)throw Error('Ada perubahan lokal belum tersimpan. Cadangkan dahulu.');
+   localStorage.setItem('mdtu_db_v4',JSON.stringify(d.payload));
+  }
+  cloudState.revision=d.revision;
+  cloudState.base=localStorage.getItem('mdtu_db_v4');
+  cloudState.dirty=false;
+  cloudState.conflict=false;
+  cloudState.ready=true;
+  cloudStatus('Terhubung langsung • revisi '+d.revision+' • penyimpanan otomatis aktif');
+  try{if(typeof loadDashboard==='function')loadDashboard()}catch(e){}
+ }catch(e){
+  cloudState.ready=false;
+  cloudStatus('Gagal terhubung: '+e.message);
+ }
+}
+
+async function cloudPull(){
+ try{
+  if(cloudState.dirty&&!confirm('Perubahan lokal belum dikirim. Ambil data akan mengganti data lokal. Lanjutkan?'))return;
+  const {org}=cloudConfig();
+  const d=await cloudRequest('/rest/v1/rpc/eraport_pull',{p_org:org});
+  if(!d||typeof d.revision!=='number')throw Error('Data instansi tidak ditemukan atau akses anon belum diizinkan');
+  if(d.payload&&Object.keys(d.payload).length){
+   if(!confirm('Data lokal akan diganti dengan database instansi revisi '+d.revision+'. Lanjutkan?'))return;
+   localStorage.setItem('mdtu_db_v4',JSON.stringify(d.payload));
+  }
+  cloudState.revision=d.revision;
+  cloudState.base=localStorage.getItem('mdtu_db_v4');
+  cloudState.dirty=false;
+  cloudState.conflict=false;
+  cloudState.ready=true;
+  cloudStatus('Data diterima • revisi '+d.revision);
+  if(d.payload&&Object.keys(d.payload).length){
+   try{loadDashboard()}catch(e){console.warn(e)}
+   alert('Data berhasil diambil dari Supabase.');
+  }
+ }catch(e){cloudStatus('Gagal mengambil data: '+e.message);}
+}
+
+async function cloudPush(){
+ try{
+  const {org}=cloudConfig();
+  if(cloudState.revision===null)throw Error('Klik Ambil Data terlebih dahulu');
+  if(!confirm('Kirim seluruh data lokal ke database Supabase?'))return;
+  const payload=JSON.parse(localStorage.getItem('mdtu_db_v4')||'{}');
+  const d=await cloudRequest('/rest/v1/rpc/eraport_push',{p_org:org,p_expected_revision:cloudState.revision,p_payload:payload});
+  if(!d||d.ok!==true)throw Error('Konflik versi: data di server lebih baru.');
+  cloudState.revision=d.revision;
+  cloudState.dirty=false;
+  cloudState.conflict=false;
+  cloudState.base=localStorage.getItem('mdtu_db_v4');
+  cloudStatus('Terkirim • revisi '+d.revision);
+ }catch(e){cloudStatus('Gagal mengirim: '+e.message);}
+}
+
+(function(){
+ const original=localStorage.setItem.bind(localStorage);
+ localStorage.setItem=function(k,v){
+  if(k==='mdtu_db_v4'&&cloudState.base!==null&&v!==localStorage.getItem(k))cloudState.dirty=true;
+  const result=original(k,v);
+  if(k==='mdtu_db_v4')cloudScheduleSave();
+  return result;
+ };
+})();
+
+(async function cloudInit(){
+ const ok=cloudLoadConfig();
+ if(!ok){
+  document.getElementById('cloud-details').open=true;
+  cloudToggleSetup(true);
+  cloudStatus('Isi pengaturan koneksi Supabase satu kali untuk langsung terhubung.');
+  return;
+ }
+ await cloudAutoLoad();
+})();
+</script>
 </body>
 </html>
