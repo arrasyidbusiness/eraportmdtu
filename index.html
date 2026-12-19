@@ -862,7 +862,7 @@
 
         <div class="flex min-h-screen bg-[#f1f5f9]">
           <!-- Sidebar (Clean White Modern Style matching e-Rapor Reference) -->
-          <aside class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-60 bg-white text-slate-700 border-r border-slate-200 flex flex-col transform ${ui.sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform duration-200 shadow-sm">
+          <aside class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white text-slate-700 border-r border-slate-200 flex flex-col transform ${ui.sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform duration-200 shadow-sm">
             <div class="h-14 px-4 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-8 h-8 rounded-lg bg-[#065f46] text-white flex items-center justify-center font-arabic text-sm font-bold shrink-0">أر</span>
@@ -874,12 +874,12 @@
               <button type="button" onclick="ui.sidebarOpen=false; render();" class="lg:hidden text-slate-400 hover:text-slate-700 text-lg font-bold leading-none">&times;</button>
             </div>
 
-            <nav class="flex-1 min-h-0 flex flex-col gap-1 px-2.5 py-2.5 text-[13px]">
+            <nav class="flex-1 min-h-0 flex flex-col gap-1 px-3 py-2.5 text-sm">
               ${menu.map((item) => {
                 const active = ui.mod === item.id;
                 return `
-                  <button onclick="ui.mod='${item.id}'; ui.sidebarOpen=false; render();" class="w-full shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all duration-150 ${active ? `${item.activeCls} font-extrabold` : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'}">
-                    <span class="text-base leading-none">${item.icon}</span><span class="truncate">${item.label}</span>
+                  <button onclick="ui.mod='${item.id}'; ui.sidebarOpen=false; render();" class="w-full shrink-0 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left transition-all duration-150 ${active ? `${item.activeCls} font-extrabold` : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-semibold'}">
+                    <span class="text-lg leading-none">${item.icon}</span><span class="truncate">${item.label}</span>
                   </button>
                 `;
               }).join('')}
@@ -3027,9 +3027,33 @@
               <div><label class="font-bold text-slate-600">PIN Guru Default</label><input name="pinGuru" value="${state.pins.guru}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5 font-mono" /></div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100 text-xs">
-              <div><label class="font-bold text-slate-600">Logo Madrasah</label><input type="file" accept="image/*" onchange="uploadMadrasahLogo(event)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 mt-1" /></div>
-              <div><label class="font-bold text-slate-600">Logo Yayasan</label><input type="file" accept="image/*" onchange="uploadYayasanLogo(event)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 mt-1" /></div>
-              <div><label class="font-bold text-slate-600">Background Login</label><input type="file" accept="image/*" onchange="uploadDashboardBg(event)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 mt-1" /></div>
+              <div>
+                <label class="font-bold text-slate-600">Logo Madrasah</label>
+                <div class="mt-1.5 h-24 w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden p-1.5">
+                  ${m.logo
+                    ? `<img src="${m.logo}" alt="Preview Logo Madrasah" class="max-h-full max-w-full object-contain" />`
+                    : `<span class="text-[11px] text-slate-400 font-medium">Belum ada logo</span>`}
+                </div>
+                <input type="file" accept="image/*" onchange="uploadMadrasahLogo(event)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 mt-1.5 bg-white" />
+              </div>
+              <div>
+                <label class="font-bold text-slate-600">Logo Yayasan</label>
+                <div class="mt-1.5 h-24 w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden p-1.5">
+                  ${m.logoYayasan
+                    ? `<img src="${m.logoYayasan}" alt="Preview Logo Yayasan" class="max-h-full max-w-full object-contain" />`
+                    : `<span class="text-[11px] text-slate-400 font-medium">Belum ada logo</span>`}
+                </div>
+                <input type="file" accept="image/*" onchange="uploadYayasanLogo(event)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 mt-1.5 bg-white" />
+              </div>
+              <div>
+                <label class="font-bold text-slate-600">Background Login</label>
+                <div class="mt-1.5 h-24 w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden">
+                  ${m.bgDashboard
+                    ? `<img src="${m.bgDashboard}" alt="Preview Background Login" class="w-full h-full object-cover" />`
+                    : `<span class="text-[11px] text-slate-400 font-medium">Belum ada background</span>`}
+                </div>
+                <input type="file" accept="image/*" onchange="uploadDashboardBg(event)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 mt-1.5 bg-white" />
+              </div>
             </div>
           </form>
         </div>
