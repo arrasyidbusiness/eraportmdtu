@@ -335,14 +335,14 @@
       const el = document.getElementById('sb-status-badge');
       if (!el) return;
       const map = {
-        connecting: { dot: 'bg-amber-400 animate-pulse', text: 'Menghubungkan Cloud...', cls: 'bg-amber-500/15 text-amber-200 border-amber-400/30' },
-        connected:  { dot: 'bg-emerald-400', text: cloudLastSync ? `Cloud Terhubung (${cloudLastSync})` : 'Cloud Terhubung', cls: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30' },
-        syncing:    { dot: 'bg-sky-400 animate-pulse', text: 'Menyimpan ke Cloud...', cls: 'bg-sky-500/15 text-sky-200 border-sky-400/30' },
-        error:      { dot: 'bg-rose-400', text: 'Mode Lokal (Offline)', cls: 'bg-rose-500/15 text-rose-200 border-rose-400/30' },
+        connecting: { dot: 'bg-amber-500 animate-pulse', text: 'Menghubungkan Cloud...', cls: 'bg-amber-50 text-amber-700 border-amber-300' },
+        connected:  { dot: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]', text: cloudLastSync ? `Cloud Terhubung (${cloudLastSync})` : 'Cloud Terhubung', cls: 'bg-emerald-100 text-emerald-700 border-emerald-400 shadow-sm' },
+        syncing:    { dot: 'bg-sky-500 animate-pulse', text: 'Menyimpan ke Cloud...', cls: 'bg-sky-50 text-sky-700 border-sky-300' },
+        error:      { dot: 'bg-rose-500', text: 'Mode Lokal (Offline)', cls: 'bg-rose-50 text-rose-700 border-rose-300' },
       };
       const st = map[cloudStatus] || map.error;
-      el.className = `w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-semibold transition cursor-pointer ${st.cls}`;
-      el.innerHTML = `<span class="w-2 h-2 rounded-full ${st.dot}"></span><span class="truncate">${st.text}</span>`;
+      el.className = `w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10.5px] font-bold transition cursor-pointer ${st.cls}`;
+      el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${st.dot}"></span><span class="truncate">${st.text}</span>`;
     }
 
     async function saveToSupabase() {
@@ -366,6 +366,8 @@
       } catch (err) {
         cloudStatus = 'error';
         updateCloudBadge();
+        const msg = err?.message || err?.error_description || 'Koneksi gagal';
+        showToast(`🔴 Gagal simpan ke Supabase: ${msg}`);
         console.warn('Gagal sinkronisasi ke Supabase:', err);
       }
     }
@@ -414,7 +416,8 @@
       } catch (err) {
         cloudStatus = 'error';
         updateCloudBadge();
-        showToast('🔴 Supabase belum terhubung (menggunakan data lokal)');
+        const msg = err?.message || err?.error_description || 'Cek tabel eraport_state / SQL Editor';
+        showToast(`🔴 Supabase offline: ${msg}`);
         console.warn('Menggunakan data lokal sementara:', err);
       }
     }
@@ -812,26 +815,23 @@
       const isAdmin = session.role === 'admin';
       const menu = isAdmin
         ? [
-            { id: 'dashboard', icon: '🏠', label: 'Dashboard' },
-            { id: 'nilai',     icon: '📝', label: 'Input Nilai' },
-            { id: 'absensi',   icon: '📋', label: 'Absensi & Sikap' },
-            { id: 'cetak',     icon: '🖨️', label: 'Cetak Raport' },
-            { sep: true, label: 'Admin Madrasah' },
-            { id: 'kelengkapan', icon: '📑', label: 'Kelengkapan Raport' },
-            { id: 'cetakform', icon: '🗂️', label: 'Pusat Cetak' },
-            { id: 'santri',    icon: '🧑‍🎓', label: 'Santri' },
-            { id: 'guru',      icon: '👨‍🏫', label: 'Guru & PIN' },
-            { id: 'kkm',       icon: '⚖️', label: 'Mapel & KKM' },
-            { id: 'infaq',     icon: '💰', label: 'Infaq' },
-            { id: 'semester',  icon: '📅', label: 'Semester' },
-            { id: 'madrasah',  icon: '🏫', label: 'Data Madrasah' },
+            { id: 'dashboard',   icon: '🏠', label: 'Dashboard',         activeCls: 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md' },
+            { id: 'nilai',       icon: '📝', label: 'Input Nilai',       activeCls: 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md' },
+            { id: 'absensi',     icon: '📋', label: 'Absensi & Sikap',   activeCls: 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md' },
+            { id: 'cetak',       icon: '🖨️', label: 'Cetak Raport',      activeCls: 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-md' },
+            { id: 'kelengkapan', icon: '📑', label: 'Kelengkapan',       activeCls: 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-md' },
+            { id: 'cetakform',   icon: '🗂️', label: 'Pusat Cetak',       activeCls: 'bg-gradient-to-r from-cyan-600 to-sky-600 text-white shadow-md' },
+            { id: 'santri',      icon: '🎓', label: 'Data Santri',       activeCls: 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md' },
+            { id: 'guru',        icon: '👨‍🏫', label: 'Guru & PIN',        activeCls: 'bg-gradient-to-r from-indigo-600 to-blue-700 text-white shadow-md' },
+            { id: 'kkm',         icon: '⚖️', label: 'Mapel & KKM',       activeCls: 'bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-md' },
+            { id: 'madrasah',    icon: '🏫', label: 'Data Madrasah',     activeCls: 'bg-gradient-to-r from-slate-700 to-emerald-800 text-white shadow-md' },
           ]
         : [
-            { id: 'dashboard', icon: '🏠', label: 'Dashboard' },
-            { id: 'nilai',     icon: '📝', label: `Input Nilai (Kls ${session.kelas})` },
-            { id: 'absensi',   icon: '📋', label: 'Absensi & Kepribadian' },
-            { id: 'cetak',     icon: '🖨️', label: 'Preview & Cetak Raport' },
-            { id: 'kelengkapan', icon: '📑', label: 'Cetak Kelengkapan Raport' },
+            { id: 'dashboard',   icon: '🏠', label: 'Dashboard',         activeCls: 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md' },
+            { id: 'nilai',       icon: '📝', label: `Input Nilai (Kls ${session.kelas})`, activeCls: 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md' },
+            { id: 'absensi',     icon: '📋', label: 'Absensi & Sikap',   activeCls: 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md' },
+            { id: 'cetak',       icon: '🖨️', label: 'Cetak Raport',      activeCls: 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-md' },
+            { id: 'kelengkapan', icon: '📑', label: 'Kelengkapan',       activeCls: 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-md' },
           ];
 
       let viewHtml = '';
@@ -860,67 +860,85 @@
           <button onclick="ui.sidebarOpen=!ui.sidebarOpen; render();" class="bg-white/15 px-3 py-1.5 rounded-lg text-xs font-semibold">Menu</button>
         </header>
 
-        <div class="flex min-h-screen bg-gradient-to-br from-emerald-100/80 via-emerald-50 to-white">
-          <!-- Sidebar -->
-          <aside class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-60 bg-gradient-to-b from-[#011f17] via-[#01291e] to-[#023b2c] text-emerald-50 border-r border-emerald-950 flex flex-col transform ${ui.sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform duration-200 shadow-2xl">
-            <div class="p-2.5 bg-black/30 border-b border-white/10 shrink-0">
-              <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-[9.5px] font-bold uppercase tracking-widest text-amber-300">${isAdmin ? 'ADMINISTRATOR' : `WALI KELAS ${session.kelas}`}</div>
-                  <h2 class="text-[12.5px] font-extrabold text-white whitespace-nowrap tracking-tight">MDTU ${state.madrasah.nama}</h2>
-                  ${!isAdmin && session.nama ? `<div class="text-[10.5px] text-emerald-100/90 font-semibold mt-0.5 truncate max-w-[145px]">${session.nama}</div>` : ''}
+        <div class="flex min-h-screen bg-[#f1f5f9]">
+          <!-- Sidebar (Clean White Modern Style matching e-Rapor Reference) -->
+          <aside class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-60 bg-white text-slate-700 border-r border-slate-200 flex flex-col transform ${ui.sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform duration-200 shadow-sm">
+            <div class="h-14 px-4 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-8 h-8 rounded-lg bg-[#065f46] text-white flex items-center justify-center font-arabic text-sm font-bold shrink-0">أر</span>
+                <div class="min-w-0 leading-tight">
+                  <div class="text-xs font-extrabold text-[#065f46] truncate">MDTU ${state.madrasah.nama}</div>
+                  <div class="text-[10px] font-semibold text-slate-500 truncate">${isAdmin ? 'Administrator' : `Wali Kelas ${session.kelas}`}</div>
                 </div>
-                <span class="font-arabic text-base font-bold bg-white/15 text-amber-200 border border-white/20 px-1.5 py-0.5 rounded-lg shrink-0">الراشد</span>
               </div>
-              <div class="mt-0.5 text-[10px] text-emerald-200/80">${ui.activeSemesterLabel}</div>
+              <button type="button" onclick="ui.sidebarOpen=false; render();" class="lg:hidden text-slate-400 hover:text-slate-700 text-lg font-bold leading-none">&times;</button>
             </div>
 
-            <nav class="flex-1 min-h-0 flex flex-col gap-1.5 overflow-y-auto px-2.5 py-2 text-[12px]">
+            <nav class="flex-1 min-h-0 flex flex-col gap-1 px-2.5 py-2.5 text-[13px]">
               ${menu.map((item) => {
-                if (item.sep) {
-                  return `<div class="pt-2 pb-1 px-2 text-[10px] font-bold uppercase tracking-wider text-emerald-300/80">${item.label}</div>`;
-                }
                 const active = ui.mod === item.id;
                 return `
-                  <button onclick="ui.mod='${item.id}'; ui.sidebarOpen=false; render();" class="w-full shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition border shadow-sm ${active ? 'bg-gradient-to-r from-[#fef08a] to-[#facc15] text-[#011f17] font-extrabold border-amber-300 shadow-md' : 'bg-emerald-50/95 hover:bg-white text-[#023b2c] font-semibold border-emerald-200/80'}">
-                    <span class="text-sm leading-none">${item.icon}</span><span class="truncate">${item.label}</span>
+                  <button onclick="ui.mod='${item.id}'; ui.sidebarOpen=false; render();" class="w-full shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all duration-150 ${active ? `${item.activeCls} font-extrabold` : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'}">
+                    <span class="text-base leading-none">${item.icon}</span><span class="truncate">${item.label}</span>
                   </button>
                 `;
               }).join('')}
             </nav>
 
-            <div class="p-2.5 border-t border-white/10 space-y-1.5 bg-black/30 shrink-0">
-              <button id="sb-status-badge" type="button" onclick="loadFromSupabase()" title="Klik untuk cek & sinkronisasi ulang Supabase" class="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-semibold bg-amber-500/15 text-amber-200 border-amber-400/30">
-                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <div class="p-2.5 border-t border-slate-200 space-y-1.5 bg-slate-50 shrink-0">
+              <button id="sb-status-badge" type="button" onclick="loadFromSupabase()" title="Klik untuk cek & sinkronisasi ulang Supabase" class="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-semibold bg-amber-50 text-amber-700 border-amber-200">
+                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                 <span>Menghubungkan Cloud...</span>
               </button>
               ${isAdmin ? `
                 <div class="grid grid-cols-2 gap-1.5">
-                  <button onclick="exportBackup()" class="bg-white/10 border border-white/20 hover:bg-white/20 text-white text-[10.5px] font-semibold py-1.5 rounded-lg transition">⬇ Backup JSON</button>
-                  <label class="bg-white/10 border border-white/20 hover:bg-white/20 text-white text-[10.5px] font-semibold py-1.5 rounded-lg text-center cursor-pointer transition">
+                  <button onclick="exportBackup()" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-[10.5px] font-semibold py-1.5 rounded-lg transition">⬇ Backup</button>
+                  <label class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-[10.5px] font-semibold py-1.5 rounded-lg text-center cursor-pointer transition">
                     ⬆ Restore
                     <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
                   </label>
                 </div>
               ` : ''}
-              <button onclick="logout()" class="w-full bg-rose-500/90 hover:bg-rose-600 text-white border border-rose-400/30 text-xs font-bold py-1.5 rounded-lg transition">
-                🚪 Ganti Akun / Logout
+              <button onclick="logout()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold py-1.5 rounded-lg transition">
+                🚪 Keluar / Logout
               </button>
             </div>
           </aside>
 
           ${ui.sidebarOpen ? `<div onclick="ui.sidebarOpen=false; render();" class="no-print fixed inset-0 bg-black/40 z-30 lg:hidden"></div>` : ''}
 
-          <!-- Main View -->
-          <main id="main-content" class="flex-1 min-w-0 p-4 md:p-6">
-            <div class="max-w-7xl mx-auto">${viewHtml}</div>
-          </main>
+          <!-- Main Area with Clean Topbar (Reference Style) -->
+          <div class="flex-1 min-w-0 flex flex-col">
+            <header class="no-print hidden lg:flex sticky top-0 z-20 h-14 bg-white border-b border-slate-200 px-6 items-center justify-between shadow-sm">
+              <div class="flex items-center gap-2 text-sm font-extrabold text-slate-700">
+                <span class="text-[#065f46]">e-Raport MDTU</span>
+                <span class="text-slate-300">|</span>
+                <span class="text-slate-600 font-semibold">${ui.activeSemesterLabel}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="text-right leading-tight">
+                  <div class="text-xs font-extrabold text-slate-800">${session.nama || 'Administrator'}</div>
+                  <div class="text-[11px] font-medium text-slate-500">${isAdmin ? 'Admin Madrasah' : `Wali Kelas ${session.kelas}`}</div>
+                </div>
+                <div class="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200 p-1 flex items-center justify-center overflow-hidden">
+                  ${state.madrasah.logo
+                    ? `<img src="${state.madrasah.logo}" alt="Logo" class="w-full h-full object-contain" />`
+                    : `<span class="font-arabic text-sm font-bold text-[#065f46]">أر</span>`}
+                </div>
+              </div>
+            </header>
+
+            <!-- Main View -->
+            <main id="main-content" class="flex-1 min-w-0 p-4 md:p-6">
+              <div class="max-w-7xl mx-auto">${viewHtml}</div>
+            </main>
+          </div>
         </div>
       `;
     }
 
     // =========================================================================
-    // 6. MODULE: DASHBOARD (ADMIN & GURU) — STICKY HEADER
+    // 6. MODULE: DASHBOARD (REFERENSI e-RAPOR SMP — REKAP DATA + PANDUAN)
     // =========================================================================
     function renderDashboard() {
       const isAdmin = session?.role === 'admin';
@@ -931,62 +949,114 @@
         : 0;
 
       return `
-        <div class="flex flex-col gap-5 lg:h-[calc(100vh-3rem)]">
-          <div class="shrink-0 bg-gradient-to-r from-[#023b2c] via-[#065f46] to-[#047857] text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div class="flex items-center gap-4">
-              ${state.madrasah.logo ? `
-                <div class="w-14 h-14 shrink-0 bg-white/95 rounded-xl p-1.5 shadow-sm flex items-center justify-center">
-                  <img src="${state.madrasah.logo}" alt="Logo Madrasah" class="w-full h-full object-contain" />
-                </div>
-              ` : ''}
-              <div>
-                <div class="text-xs font-bold text-amber-300 uppercase tracking-wider">${isAdmin ? 'Dashboard Administrator' : `Dashboard Wali Kelas ${session.kelas}`}</div>
-                <h1 class="text-2xl font-extrabold text-white mt-0.5">${isAdmin ? `MDTU ${state.madrasah.nama}` : (session.nama || 'Guru')}</h1>
-                <p class="text-xs text-emerald-100/90 mt-1">${state.madrasah.alamat} • ${ui.activeSemesterLabel}</p>
-              </div>
+        <div class="flex flex-col gap-5 lg:h-[calc(100vh-5.5rem)] overflow-auto pr-0.5">
+          <!-- Welcome Banner -->
+          <div class="shrink-0 bg-gradient-to-r from-[#023b2c] via-[#065f46] to-[#059669] text-white rounded-xl px-5 py-4 shadow-md flex items-center gap-4">
+            <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-2xl shrink-0">
+              🛡️
             </div>
-            <div class="bg-white/15 backdrop-blur-sm rounded-xl px-4 py-2.5 text-center border border-white/20">
-              <div class="text-[11px] font-semibold text-emerald-100">Bobot Nilai Aktif</div>
-              <div class="text-sm font-bold text-amber-300">${state.weights.tugas}% / ${state.weights.harian}% / ${state.weights.uts}% / ${state.weights.uas}%</div>
+            <div class="min-w-0">
+              <h1 class="text-sm sm:text-base font-extrabold text-white border-b border-white/25 pb-1">
+                Selamat Datang di Halaman ${isAdmin ? 'Administrator' : 'Guru & Wali Kelas'}, Aplikasi e-Raport MDTU
+              </h1>
+              <p class="text-[11.5px] sm:text-xs text-emerald-50/95 mt-1">
+                Anda sedang Login Sebagai <strong>${isAdmin ? 'Admin' : `Wali Kelas ${session.kelas}`}</strong> pada MDTU <strong>${state.madrasah.nama}</strong>, Semester <strong>${ui.activeSemesterLabel}</strong>
+              </p>
             </div>
           </div>
 
-          <div class="flex-1 min-h-0 overflow-auto space-y-6 pr-0.5">
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div class="bg-emerald-50/90 border border-emerald-200 border-l-4 border-l-[#065f46] p-4 rounded-xl shadow-sm">
-                <div class="text-xs font-bold text-emerald-800 uppercase">${isAdmin ? 'Total Santri' : `Santri Kelas ${session.kelas}`}</div>
-                <div class="text-3xl font-extrabold text-[#064e3b] mt-1">${visible.length}</div>
+          <!-- 2-Column Layout: Rekap Data (Kiri) & Akses Cepat / Panduan (Kanan) -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <!-- Panel Kiri: Rekap Data (6 Kartu Warna-Warni) -->
+            <div class="xl:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="bg-[#065f46] text-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider">
+                Rekap Data
               </div>
-              <div class="bg-sky-50/90 border border-sky-200 border-l-4 border-l-[#0b4a7a] p-4 rounded-xl shadow-sm">
-                <div class="text-xs font-bold text-sky-800 uppercase">Total Guru</div>
-                <div class="text-3xl font-extrabold text-[#08365b] mt-1">${state.teachers.length}</div>
-              </div>
-              <div class="bg-amber-50/90 border border-amber-200 border-l-4 border-l-amber-600 p-4 rounded-xl shadow-sm">
-                <div class="text-xs font-bold text-amber-800 uppercase">${isAdmin ? 'Rombel / Kelas' : 'Semester Aktif'}</div>
-                <div class="text-3xl font-extrabold text-amber-900 mt-1">${isAdmin ? kelasCount : (ui.sem === '2' ? 'Genap' : 'Ganjil')}</div>
-              </div>
-              <div class="bg-slate-50 border border-slate-300 border-l-4 border-l-slate-700 p-4 rounded-xl shadow-sm">
-                <div class="text-xs font-bold text-slate-700 uppercase">Rata-rata Nilai</div>
-                <div class="text-3xl font-extrabold text-slate-900 mt-1">${avgAll}</div>
+              <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="rounded-xl p-4 text-white bg-gradient-to-br from-violet-600 to-indigo-600 shadow-md flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-semibold text-white/90">Rombel / Kelas</div>
+                    <div class="text-2xl font-extrabold mt-0.5">${kelasCount}</div>
+                  </div>
+                  <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-2xl">🏫</div>
+                </div>
+                <div class="rounded-xl p-4 text-white bg-gradient-to-br from-emerald-500 to-teal-600 shadow-md flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-semibold text-white/90">${isAdmin ? 'Total Santri' : `Santri Kls ${session.kelas}`}</div>
+                    <div class="text-2xl font-extrabold mt-0.5">${visible.length}</div>
+                  </div>
+                  <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-2xl">🧑‍🎓</div>
+                </div>
+                <div class="rounded-xl p-4 text-white bg-gradient-to-br from-rose-500 to-pink-600 shadow-md flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-semibold text-white/90">Mata Pelajaran</div>
+                    <div class="text-2xl font-extrabold mt-0.5">${SUBJECTS.length}</div>
+                  </div>
+                  <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-2xl">📚</div>
+                </div>
+                <div class="rounded-xl p-4 text-white bg-gradient-to-br from-blue-600 to-indigo-700 shadow-md flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-semibold text-white/90">Total Guru</div>
+                    <div class="text-2xl font-extrabold mt-0.5">${state.teachers.length}</div>
+                  </div>
+                  <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-2xl">👨‍🏫</div>
+                </div>
+                <div class="rounded-xl p-4 text-white bg-gradient-to-br from-amber-500 to-orange-600 shadow-md flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-semibold text-white/90">Rata-rata Nilai</div>
+                    <div class="text-2xl font-extrabold mt-0.5">${avgAll}</div>
+                  </div>
+                  <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-2xl">📊</div>
+                </div>
+                <div class="rounded-xl p-4 text-white bg-gradient-to-br from-sky-500 to-blue-600 shadow-md flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-semibold text-white/90">Bobot Nilai</div>
+                    <div class="text-sm font-extrabold mt-1">${state.weights.tugas}/${state.weights.harian}/${state.weights.uts}/${state.weights.uas}%</div>
+                  </div>
+                  <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-2xl">⚖️</div>
+                </div>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <button onclick="ui.mod='nilai'; render();" class="bg-white border border-slate-200 border-t-4 border-t-[#065f46] hover:bg-emerald-50/40 hover:shadow-md rounded-2xl p-5 text-left transition shadow-sm">
-                <div class="text-2xl mb-2">📝</div>
-                <div class="font-bold text-slate-900">Input Nilai (Mode Hibrid)</div>
-                <div class="text-xs text-slate-500 mt-1">Pilih Otomatis (${state.weights.tugas}/${state.weights.harian}/${state.weights.uts}/${state.weights.uas}) atau Cepat (Nilai Jadi).</div>
-              </button>
-              <button onclick="ui.mod='absensi'; render();" class="bg-white border border-slate-200 border-t-4 border-t-[#0b4a7a] hover:bg-sky-50/40 hover:shadow-md rounded-2xl p-5 text-left transition shadow-sm">
-                <div class="text-2xl mb-2">📋</div>
-                <div class="font-bold text-slate-900">Absensi &amp; Kepribadian</div>
-                <div class="text-xs text-slate-500 mt-1">Kelola catatan sakit, izin, alpa, dan sikap santri.</div>
-              </button>
-              <button onclick="ui.mod='cetak'; render();" class="bg-white border border-slate-200 border-t-4 border-t-amber-600 hover:bg-amber-50/40 hover:shadow-md rounded-2xl p-5 text-left transition shadow-sm">
-                <div class="text-2xl mb-2">🖨️</div>
-                <div class="font-bold text-slate-900">Cetak Raport Bilingual A4</div>
-                <div class="text-xs text-slate-500 mt-1">Format cermin Indonesia–Arab siap cetak / PDF.</div>
-              </button>
+            <!-- Panel Kanan: Akses Cepat & Panduan -->
+            <div class="xl:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="bg-[#065f46] text-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider">
+                Akses Cepat &amp; Panduan
+              </div>
+              <div class="p-4 space-y-3">
+                <button onclick="ui.mod='nilai'; render();" class="w-full rounded-xl p-4 text-left text-white bg-gradient-to-r from-rose-500 to-red-500 hover:opacity-95 shadow-md flex items-center justify-between gap-3 transition">
+                  <div>
+                    <div class="text-xs font-extrabold">Input Nilai (Mode Hibrid)</div>
+                    <div class="text-[11px] text-white/90 mt-0.5">Otomatis &amp; Cepat (Nilai Jadi)</div>
+                  </div>
+                  <span class="text-2xl shrink-0">📝</span>
+                </button>
+                <button onclick="ui.mod='cetak'; render();" class="w-full rounded-xl p-4 text-left text-white bg-gradient-to-r from-slate-800 to-teal-900 hover:opacity-95 shadow-md flex items-center justify-between gap-3 transition">
+                  <div>
+                    <div class="text-xs font-extrabold">Cetak Raport Bilingual A4</div>
+                    <div class="text-[11px] text-white/85 mt-0.5">Format Indonesia–Arab siap cetak</div>
+                  </div>
+                  <span class="text-2xl shrink-0">🖨️</span>
+                </button>
+                <button onclick="ui.mod='absensi'; render();" class="w-full rounded-xl p-3.5 text-left text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 shadow-md flex items-center justify-between gap-3 transition">
+                  <div>
+                    <div class="text-xs font-extrabold">Absensi &amp; Kepribadian</div>
+                    <div class="text-[11px] text-white/90 mt-0.5">Sakit, izin, alpa &amp; sikap santri</div>
+                  </div>
+                  <span class="text-xl shrink-0">📋</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Footer Bar -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-[#065f46] text-white px-4 py-2 text-xs font-extrabold uppercase tracking-wider">
+              Status Aplikasi &amp; Madrasah
+            </div>
+            <div class="px-4 py-3 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+              <span>${state.madrasah.alamat} • NSDT: <strong>${state.madrasah.nsdt}</strong></span>
+              <span class="font-semibold text-[#065f46]">e-Raport MDTU AR-RASYID • Versi 2026.1</span>
             </div>
           </div>
         </div>
@@ -1132,8 +1202,8 @@
                   </tbody>
                 </table>
               </div>
-              <div class="flex items-end justify-between pt-12 px-6 pb-4">
-                <div class="w-[32mm] h-[42mm] border border-black flex items-center justify-center text-[11px] text-slate-500 text-center overflow-hidden bg-slate-50">
+              <div class="flex items-end justify-between pt-6 px-6 pb-4">
+                <div class="w-[32mm] h-[42mm] mb-8 border border-black flex items-center justify-center text-[11px] text-slate-500 text-center overflow-hidden bg-slate-50">
                   ${s.foto
                     ? `<img src="${s.foto}" alt="Foto ${s.nama}" class="w-full h-full object-cover" />`
                     : `Pas Foto<br />3 x 4`}
@@ -2281,8 +2351,8 @@
                 </tbody>
               </table>
             </div>
-            <div class="flex items-end justify-between pt-12 px-6 pb-4">
-              <div class="w-[32mm] h-[42mm] border border-black flex items-center justify-center text-[11px] text-slate-500 text-center overflow-hidden bg-slate-50">
+            <div class="flex items-end justify-between pt-6 px-6 pb-4">
+              <div class="w-[32mm] h-[42mm] mb-8 border border-black flex items-center justify-center text-[11px] text-slate-500 text-center overflow-hidden bg-slate-50">
                 ${s.foto ? `<img src="${s.foto}" alt="Foto ${s.nama}" class="w-full h-full object-cover" />` : `Pas Foto<br />3 x 4`}
               </div>
               <div class="text-left text-[13px] w-72">
@@ -2811,6 +2881,7 @@
 
     function renderKkmBobot() {
       const w = state.weights;
+      const editing = ui.editingSubjectId ? SUBJECTS.find((x) => x.id === ui.editingSubjectId) : null;
       return `
         <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
           <div class="shrink-0 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
@@ -2825,6 +2896,37 @@
               `).join('')}
             </div>
           </div>
+
+          <form onsubmit="saveSubjectForm(event)" class="shrink-0 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs items-end">
+              <div>
+                <label class="font-bold text-slate-600">Kelompok</label>
+                <select name="group" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white font-semibold">
+                  <option value="A" ${(editing ? editing.group : 'A') === 'A' ? 'selected' : ''}>A (Utama)</option>
+                  <option value="B" ${(editing ? editing.group : 'A') === 'B' ? 'selected' : ''}>B (Mulok)</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold text-slate-600">Nama Mapel *</label>
+                <input name="label" type="text" required value="${editing ? editing.label : ''}" placeholder="Contoh: Tajwid" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" />
+              </div>
+              <div>
+                <label class="font-bold text-slate-600">Nama Arab</label>
+                <input name="arab" type="text" value="${editing ? (editing.arab || '') : ''}" placeholder="التجويد" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 font-arabic text-right" />
+              </div>
+              <div>
+                <label class="font-bold text-slate-600">KKM</label>
+                <input name="kkm" type="number" min="0" max="100" value="${editing ? (state.kkm[editing.id] ?? editing.kkm) : 70}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 text-center font-bold" />
+              </div>
+              <div class="flex gap-1.5">
+                <button type="submit" class="flex-1 bg-[#065f46] hover:bg-[#064e3b] text-white px-3 py-1.5 rounded-lg font-bold shadow-sm">
+                  ${editing ? '💾 Simpan' : '+ Tambah'}
+                </button>
+                ${editing ? `<button type="button" onclick="ui.editingSubjectId=null; render();" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg font-bold">Batal</button>` : ''}
+              </div>
+            </div>
+          </form>
+
           <div class="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
             <table class="w-full text-xs">
               <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 uppercase text-slate-600 shadow-sm">
@@ -2833,16 +2935,21 @@
                   <th class="px-3 py-2.5 text-left">Mata Pelajaran</th>
                   <th class="px-3 py-2.5 text-right">Arab</th>
                   <th class="px-3 py-2.5 text-center w-24">KKM</th>
+                  <th class="px-3 py-2.5 text-center w-28">Aksi</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${SUBJECTS.map((sub) => `
-                  <tr>
+                  <tr class="hover:bg-slate-50/70">
                     <td class="px-3 py-2 text-center font-bold">${sub.group}</td>
                     <td class="px-3 py-2 font-semibold">${sub.label}</td>
                     <td class="px-3 py-2 text-right font-arabic text-base">${sub.arab}</td>
                     <td class="px-3 py-2 text-center">
                       <input type="number" min="0" max="100" value="${state.kkm[sub.id] ?? sub.kkm}" onchange="state.kkm['${sub.id}']=Number(this.value||70); saveState('KKM diperbarui');" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold" />
+                    </td>
+                    <td class="px-3 py-2 text-center space-x-2">
+                      <button type="button" onclick="ui.editingSubjectId='${sub.id}'; render();" class="text-[#0b4a7a] hover:underline font-bold">Edit</button>
+                      <button type="button" onclick="deleteSubject('${sub.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -2853,64 +2960,47 @@
       `;
     }
 
-    function renderInfaq() {
-      const list = getVisibleStudents();
-      const nom = Number(state.madrasah.nominalInfaq || 0);
-      return `
-        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
-          <div class="shrink-0 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
-            <div>
-              <h1 class="text-base md:text-lg font-extrabold text-slate-800">Buku Infaq Santri</h1>
-              <p class="text-[11px] text-slate-500">Centang bulan yang sudah dibayar. Nominal per bulan: <strong>${formatRupiah(nom)}</strong></p>
-            </div>
-            <div class="flex items-center gap-2">
-              <select onchange="ui.kelasFilter=this.value; render();" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
-                <option value="1" ${ui.kelasFilter === '1' ? 'selected' : ''}>Kelas 1</option>
-                <option value="2" ${ui.kelasFilter === '2' ? 'selected' : ''}>Kelas 2</option>
-                <option value="3" ${ui.kelasFilter === '3' ? 'selected' : ''}>Kelas 3</option>
-                <option value="4" ${ui.kelasFilter === '4' ? 'selected' : ''}>Kelas 4</option>
-                <option value="ALL" ${ui.kelasFilter === 'ALL' ? 'selected' : ''}>Semua</option>
-              </select>
-              <input type="number" value="${nom}" onchange="state.madrasah.nominalInfaq=Number(this.value||0); saveState('Nominal infaq diperbarui'); render();" class="w-28 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold" />
-            </div>
-          </div>
-          <div class="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
-            <table class="w-full text-[11px]">
-              <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 uppercase text-slate-600 shadow-sm">
-                <tr>
-                  <th class="px-3 py-2.5 text-left sticky left-0 bg-slate-50 min-w-[160px]">Nama Santri</th>
-                  ${BULAN_INFAQ.map((b) => `<th class="px-1.5 py-2 text-center">${b.slice(0, 3)}</th>`).join('')}
-                  <th class="px-3 py-2.5 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${list.map((s) => {
-                  const paid = BULAN_INFAQ.filter((b) => s.infaq && s.infaq[b]).length;
-                  return `
-                    <tr class="hover:bg-slate-50/70">
-                      <td class="px-3 py-2 font-semibold sticky left-0 bg-white">${s.nama}</td>
-                      ${BULAN_INFAQ.map((b) => `
-                        <td class="px-1.5 py-2 text-center">
-                          <input type="checkbox" ${s.infaq && s.infaq[b] ? 'checked' : ''} onchange="toggleInfaq('${s.id}','${b}',this.checked)" class="w-4 h-4 accent-[#065f46] cursor-pointer" />
-                        </td>
-                      `).join('')}
-                      <td class="px-3 py-2 text-right font-bold text-[#065f46]">${formatRupiah(paid * nom)}</td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
+    function saveSubjectForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const group = fd.get('group') || 'A';
+      const label = String(fd.get('label') || '').trim();
+      const arab = String(fd.get('arab') || '').trim();
+      const kkmVal = Math.max(0, Math.min(100, Number(fd.get('kkm') || 70)));
+      if (!label) return;
+
+      if (ui.editingSubjectId) {
+        const idx = SUBJECTS.findIndex((x) => x.id === ui.editingSubjectId);
+        if (idx >= 0) {
+          SUBJECTS[idx] = { ...SUBJECTS[idx], group, label, arab, kkm: kkmVal };
+          state.kkm[SUBJECTS[idx].id] = kkmVal;
+        }
+        ui.editingSubjectId = null;
+        state.subjects = SUBJECTS.map((s) => ({ ...s }));
+        saveState('Mata pelajaran diperbarui');
+      } else {
+        const slug = label.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const newId = (slug || 'mapel') + '_' + Date.now().toString().slice(-4);
+        SUBJECTS.push({ id: newId, group, label, arab, kkm: kkmVal });
+        state.kkm[newId] = kkmVal;
+        state.subjects = SUBJECTS.map((s) => ({ ...s }));
+        saveState('Mata pelajaran baru ditambahkan');
+      }
+      render();
     }
 
-    function toggleInfaq(sid, bulan, val) {
-      const s = state.students.find((x) => x.id === sid);
-      if (!s) return;
-      if (!s.infaq) s.infaq = {};
-      s.infaq[bulan] = !!val;
-      saveState('Status infaq tersimpan');
+    function deleteSubject(id) {
+      const idx = SUBJECTS.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      if (SUBJECTS.length <= 1) {
+        showToast('Minimal harus ada 1 mata pelajaran');
+        return;
+      }
+      SUBJECTS.splice(idx, 1);
+      delete state.kkm[id];
+      if (ui.editingSubjectId === id) ui.editingSubjectId = null;
+      state.subjects = SUBJECTS.map((s) => ({ ...s }));
+      saveState('Mata pelajaran dihapus');
       render();
     }
 
