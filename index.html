@@ -8,6 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS (Excel .xlsx) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Supabase JS Client (Cloud Database) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Google Fonts: Inter & Amiri (for crisp Arabic typography) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -307,9 +309,120 @@
     let showPassword = false;
     let loginModal = null;
 
+    // =========================================================================
+    // 1B. KONFIGURASI & SINKRONISASI SUPABASE (CLOUD DATABASE)
+    // =========================================================================
+    const SUPABASE_URL = 'https://twdiyflzdyenmygewvfg.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_tL7uSLx-XpoVW_8bvjtbbQ_6IWdn4dH';
+    const SUPABASE_ROW_ID = 'mdtu_ar_rasyid_main';
+    let supabaseClient = null;
+    let _sbTimer = null;
+    let cloudStatus = 'connecting'; // 'connecting' | 'connected' | 'syncing' | 'error'
+    let cloudLastSync = '';
+
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      } else {
+        cloudStatus = 'error';
+      }
+    } catch (e) {
+      cloudStatus = 'error';
+      console.warn('Supabase client gagal diinisialisasi:', e);
+    }
+
+    function updateCloudBadge() {
+      const el = document.getElementById('sb-status-badge');
+      if (!el) return;
+      const map = {
+        connecting: { dot: 'bg-amber-400 animate-pulse', text: 'Menghubungkan Cloud...', cls: 'bg-amber-500/15 text-amber-200 border-amber-400/30' },
+        connected:  { dot: 'bg-emerald-400', text: cloudLastSync ? `Cloud Terhubung (${cloudLastSync})` : 'Cloud Terhubung', cls: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30' },
+        syncing:    { dot: 'bg-sky-400 animate-pulse', text: 'Menyimpan ke Cloud...', cls: 'bg-sky-500/15 text-sky-200 border-sky-400/30' },
+        error:      { dot: 'bg-rose-400', text: 'Mode Lokal (Offline)', cls: 'bg-rose-500/15 text-rose-200 border-rose-400/30' },
+      };
+      const st = map[cloudStatus] || map.error;
+      el.className = `w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-semibold transition cursor-pointer ${st.cls}`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${st.dot}"></span><span class="truncate">${st.text}</span>`;
+    }
+
+    async function saveToSupabase() {
+      if (!supabaseClient) {
+        cloudStatus = 'error';
+        updateCloudBadge();
+        return;
+      }
+      cloudStatus = 'syncing';
+      updateCloudBadge();
+      try {
+        const { error } = await supabaseClient.from('eraport_state').upsert({
+          id: SUPABASE_ROW_ID,
+          data: state,
+          updated_at: new Date().toISOString(),
+        });
+        if (error) throw error;
+        cloudStatus = 'connected';
+        cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        updateCloudBadge();
+      } catch (err) {
+        cloudStatus = 'error';
+        updateCloudBadge();
+        console.warn('Gagal sinkronisasi ke Supabase:', err);
+      }
+    }
+
+    function scheduleSupabaseSync() {
+      clearTimeout(_sbTimer);
+      cloudStatus = 'syncing';
+      updateCloudBadge();
+      _sbTimer = setTimeout(saveToSupabase, 1200);
+    }
+
+    async function loadFromSupabase() {
+      if (!supabaseClient) {
+        cloudStatus = 'error';
+        updateCloudBadge();
+        return;
+      }
+      cloudStatus = 'connecting';
+      updateCloudBadge();
+      try {
+        const { data, error } = await supabaseClient
+          .from('eraport_state')
+          .select('data')
+          .eq('id', SUPABASE_ROW_ID)
+          .single();
+
+        if (error && error.code !== 'PGRST116') throw error;
+
+        if (data && data.data && data.data.madrasah) {
+          state = data.data;
+          if (Array.isArray(state.subjects) && state.subjects.length) {
+            SUBJECTS.splice(0, SUBJECTS.length, ...state.subjects);
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          cloudStatus = 'connected';
+          cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          render();
+          showToast('🟢 Terhubung ke Supabase — Data cloud dimuat');
+        } else {
+          // Tabel sudah ada tapi masih kosong, tandai terhubung
+          cloudStatus = 'connected';
+          cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          updateCloudBadge();
+          showToast('🟢 Terhubung ke Supabase (siap sinkronisasi)');
+        }
+      } catch (err) {
+        cloudStatus = 'error';
+        updateCloudBadge();
+        showToast('🔴 Supabase belum terhubung (menggunakan data lokal)');
+        console.warn('Menggunakan data lokal sementara:', err);
+      }
+    }
+
     function saveState(msg) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        scheduleSupabaseSync();
         if (msg) showToast(msg);
       } catch (e) {
         showToast('Gagal menyimpan data ke localStorage');
@@ -777,6 +890,10 @@
             </nav>
 
             <div class="p-2.5 border-t border-white/10 space-y-1.5 bg-black/30 shrink-0">
+              <button id="sb-status-badge" type="button" onclick="loadFromSupabase()" title="Klik untuk cek & sinkronisasi ulang Supabase" class="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-semibold bg-amber-500/15 text-amber-200 border-amber-400/30">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span>Menghubungkan Cloud...</span>
+              </button>
               ${isAdmin ? `
                 <div class="grid grid-cols-2 gap-1.5">
                   <button onclick="exportBackup()" class="bg-white/10 border border-white/20 hover:bg-white/20 text-white text-[10.5px] font-semibold py-1.5 rounded-lg transition">⬇ Backup JSON</button>
@@ -2900,9 +3017,13 @@
 
     function render() {
       document.getElementById('root').innerHTML = session ? renderShell() : renderLogin();
+      updateCloudBadge();
     }
 
-    window.addEventListener('DOMContentLoaded', render);
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+      loadFromSupabase();
+    });
   </script>
 </body>
 </html>
