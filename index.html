@@ -89,7 +89,7 @@
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       .no-print { display: none !important; }
-      #main-content { padding: 0 !important; margin: 0 !important; }
+      #main-content { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
       .print-zone { overflow: visible !important; padding: 0 !important; margin: 0 !important; }
       .a4-paper,
       .f4-paper {
@@ -419,15 +419,15 @@
     }
 
     // =========================================================================
-    // 4. LOGIN PAGE
+    // 4. LOGIN PAGE (PERSIS SEPERTI e_raport_mdtu_ar_rasyid.html)
     // =========================================================================
     function renderLogin() {
       const m = state.madrasah;
       const semList = Array.isArray(state.semesters) && state.semesters.length ? state.semesters : DEFAULT_SEMESTERS;
       return `
-        <div class="min-h-screen flex flex-col bg-[#065f46] overflow-x-hidden">
+        <div class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#065f46] overflow-x-hidden">
           <!-- Top Navbar -->
-          <header class="relative bg-gradient-to-r from-[#023b2c] via-[#065f46] to-[#047857] text-white px-4 md:px-8 py-3 flex flex-wrap items-center justify-between gap-3 shadow-md z-20 overflow-hidden">
+          <header class="relative bg-gradient-to-r from-[#023b2c] via-[#065f46] to-[#047857] text-white px-4 md:px-8 py-2 flex flex-wrap items-center justify-between gap-3 shadow-md z-20 overflow-hidden shrink-0">
             <div class="pointer-events-none absolute right-1/3 top-0 bottom-0 w-40 bg-emerald-400/15 skew-x-[-24deg]"></div>
             <div class="relative z-10 flex items-center gap-2.5">
               <div class="w-9 h-9 rounded-xl bg-white text-[#065f46] shadow flex items-center justify-center">
@@ -457,15 +457,15 @@
           </header>
 
           <!-- Main Full-Bleed Scene -->
-          <main class="relative flex-1 ${m.bgDashboard ? 'bg-cover bg-center bg-no-repeat' : 'bg-slate-100'} overflow-hidden flex items-center" ${m.bgDashboard ? `style="background-image: url('${m.bgDashboard}');"` : ''}>
+          <main class="relative flex-1 min-h-0 ${m.bgDashboard ? 'bg-cover bg-center bg-no-repeat' : 'bg-slate-100'} overflow-hidden flex items-center" ${m.bgDashboard ? `style="background-image: url('${m.bgDashboard}');"` : ''}>
             <!-- Overlay gradasi hijau di sisi kiri agar dasar teks menyatu mulus dengan gambar -->
             <div class="pointer-events-none absolute inset-0" style="background: linear-gradient(95deg, rgba(2, 59, 44, 0.94) 0%, rgba(6, 95, 70, 0.86) 28%, rgba(6, 95, 70, 0.35) 52%, rgba(2, 59, 44, 0.12) 100%);"></div>
 
-            <div class="relative z-10 w-full max-w-[1440px] mx-auto px-4 md:px-10 py-6 flex flex-col lg:flex-row items-center justify-between gap-8 min-h-[calc(100vh-110px)]">
+            <div class="relative z-10 w-full max-w-[1440px] mx-auto px-4 md:px-10 py-4 flex flex-col lg:flex-row items-center justify-between gap-6">
               <!-- Left Hero Content -->
-              <div class="w-full lg:flex-1 flex flex-col items-center lg:items-start text-center lg:text-left z-10 gap-8 lg:gap-12">
-                <!-- Yayasan Header (Dinaikkan, diperbesar, tanpa kotak solid putih) -->
-                <div class="flex items-center gap-4 lg:-mt-16">
+              <div class="w-full lg:flex-1 flex flex-col items-center lg:items-start text-center lg:text-left z-10 gap-6 lg:gap-8">
+                <!-- Yayasan Header -->
+                <div class="flex items-center gap-4 lg:-mt-6">
                   <div class="w-20 h-20 md:w-24 md:h-24 shrink-0 flex items-center justify-center">
                     ${m.logoYayasan || m.logo
                       ? `<img src="${m.logoYayasan || m.logo}" alt="Logo Yayasan" class="w-full h-full object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)]" />`
@@ -504,34 +504,34 @@
 
               <!-- Right Floating Login Card (Solid Putih) -->
               <div class="w-full lg:w-auto flex items-center justify-center lg:justify-end">
-                <div class="w-full max-w-[420px] bg-white rounded-3xl p-7 sm:p-8 shadow-[0_20px_50px_rgba(2,44,34,0.35)] border border-slate-200">
-                  <div class="text-center mb-5">
-                    <div class="inline-flex items-center justify-center gap-2.5 text-[#065f46]">
-                      <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <div class="w-full max-w-[390px] bg-white rounded-3xl p-5 sm:p-6 shadow-[0_20px_50px_rgba(2,44,34,0.35)] border border-slate-200">
+                  <div class="text-center mb-3.5">
+                    <div class="inline-flex items-center justify-center gap-2 text-[#065f46]">
+                      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                         <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
                       </svg>
-                      <h2 class="text-3xl font-black tracking-tight">MASUK</h2>
+                      <h2 class="text-2xl font-black tracking-tight">MASUK</h2>
                     </div>
-                    <p class="text-sm font-medium text-slate-600 mt-1">Silahkan Masuk Untuk Memulai Aplikasi</p>
-                    <div class="h-px bg-slate-200 w-full mt-3.5"></div>
+                    <p class="text-xs font-medium text-slate-600 mt-0.5">Silahkan Masuk Untuk Memulai Aplikasi</p>
+                    <div class="h-px bg-slate-200 w-full mt-2.5"></div>
                   </div>
 
-                  <form onsubmit="handleLogin(event)" class="space-y-3.5">
+                  <form onsubmit="handleLogin(event)" class="space-y-2.5">
                     <div class="flex rounded-xl border border-slate-300 overflow-hidden focus-within:ring-2 focus-within:ring-[#059669]">
-                      <span class="bg-emerald-50 text-[#065f46] text-sm font-bold px-3.5 py-3 w-28 shrink-0 border-r border-slate-200 flex items-center gap-2">
-                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>
+                      <span class="bg-emerald-50 text-[#065f46] text-xs font-bold px-3 py-2 w-24 shrink-0 border-r border-slate-200 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>
                         Username
                       </span>
-                      <input id="login-username" type="text" placeholder="admin" value="${loginUi.username}" oninput="loginUi.username=this.value" autocomplete="off" class="flex-1 px-3.5 py-3 text-sm outline-none bg-white font-semibold" required />
+                      <input id="login-username" type="text" placeholder="admin" value="${loginUi.username}" oninput="loginUi.username=this.value" autocomplete="off" class="flex-1 px-3 py-2 text-sm outline-none bg-white font-semibold" required />
                     </div>
 
                     <div class="flex rounded-xl border border-slate-300 overflow-hidden focus-within:ring-2 focus-within:ring-[#059669]">
-                      <span class="bg-emerald-50 text-[#065f46] text-sm font-bold px-3.5 py-3 w-28 shrink-0 border-r border-slate-200 flex items-center gap-2">
-                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-3a2 2 0 1 1 4 0v3h-4V7z"/></svg>
+                      <span class="bg-emerald-50 text-[#065f46] text-xs font-bold px-3 py-2 w-24 shrink-0 border-r border-slate-200 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-3a2 2 0 1 1 4 0v3h-4V7z"/></svg>
                         Password
                       </span>
-                      <input id="login-pin" type="${showPassword ? 'text' : 'password'}" placeholder="Wajib isi PIN dari Admin" value="${loginUi.pin}" oninput="loginUi.pin=this.value" required class="flex-1 px-3.5 py-3 text-sm outline-none bg-white min-w-0" />
-                      <button type="button" onclick="showPassword=!showPassword; render();" class="bg-[#065f46] text-white px-3.5 flex items-center justify-center hover:bg-[#064e3b] transition shrink-0" title="Tampilkan/Sembunyikan Password">
+                      <input id="login-pin" type="${showPassword ? 'text' : 'password'}" placeholder="Wajib isi PIN dari Admin" value="${loginUi.pin}" oninput="loginUi.pin=this.value" required class="flex-1 px-3 py-2 text-sm outline-none bg-white min-w-0" />
+                      <button type="button" onclick="showPassword=!showPassword; render();" class="bg-[#065f46] text-white px-3 flex items-center justify-center hover:bg-[#064e3b] transition shrink-0" title="Tampilkan/Sembunyikan Password">
                         ${showPassword
                           ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
                           : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'}
@@ -539,41 +539,41 @@
                     </div>
 
                     <div class="flex rounded-xl border border-slate-300 overflow-hidden bg-white">
-                      <span class="bg-emerald-50 text-[#065f46] text-sm font-bold px-3.5 py-3 w-28 shrink-0 border-r border-slate-200 flex items-center gap-2">
-                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L2 8l10 5 10-5-10-5zm0 7l-6-3v7l6 3 6-3V7l-6 3z"/></svg>
-                        Sekolah :
+                      <span class="bg-emerald-50 text-[#065f46] text-xs font-bold px-3 py-2 w-24 shrink-0 border-r border-slate-200 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L2 8l10 5 10-5-10-5zm0 7l-6-3v7l6 3 6-3V7l-6 3z"/></svg>
+                        Sekolah
                       </span>
-                      <select class="flex-1 px-3.5 py-3 text-sm outline-none bg-white font-semibold text-slate-700">
+                      <select class="flex-1 px-3 py-2 text-sm outline-none bg-white font-semibold text-slate-700">
                         <option>MDTU ${m.nama}</option>
                       </select>
                     </div>
 
                     <div class="flex rounded-xl border border-slate-300 overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#059669]">
-                      <span class="bg-emerald-50 text-[#065f46] text-sm font-bold px-3.5 py-3 w-28 shrink-0 border-r border-slate-200 flex items-center gap-2">
-                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                      <span class="bg-emerald-50 text-[#065f46] text-xs font-bold px-3 py-2 w-24 shrink-0 border-r border-slate-200 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                         Semester
                       </span>
-                      <select id="login-sem" onchange="loginUi.semester=this.value" class="flex-1 px-3.5 py-3 text-sm outline-none bg-white font-semibold text-slate-700">
+                      <select id="login-sem" onchange="loginUi.semester=this.value" class="flex-1 px-3 py-2 text-sm outline-none bg-white font-semibold text-slate-700">
                         ${semList.map((label) => `<option value="${label}" ${loginUi.semester === label ? 'selected' : ''}>${label}</option>`).join('')}
                       </select>
                     </div>
 
-                    <div class="flex items-center justify-between text-sm pt-1">
-                      <button type="button" onclick="loginModal='panduan'; render();" class="font-bold text-[#065f46] hover:underline flex items-center gap-1.5">
+                    <div class="flex items-center justify-between text-xs pt-0.5">
+                      <button type="button" onclick="loginModal='panduan'; render();" class="font-bold text-[#065f46] hover:underline flex items-center gap-1">
                         <span class="inline-flex w-4 h-4 rounded-full bg-[#065f46] text-white items-center justify-center text-[10px]">i</span>
                         Panduan Aplikasi
                       </button>
                       <button type="button" onclick="loginModal='reset'; render();" class="font-bold text-[#065f46] hover:underline">Reset Password?</button>
                     </div>
 
-                    ${loginUi.error ? `<div class="text-sm font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-center">${loginUi.error}</div>` : ''}
+                    ${loginUi.error ? `<div class="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 text-center">${loginUi.error}</div>` : ''}
 
-                    <button type="submit" class="w-full bg-gradient-to-r from-[#065f46] to-[#059669] hover:from-[#064e3b] hover:to-[#047857] text-white font-extrabold py-3 rounded-xl shadow-md flex items-center justify-center gap-2 transition text-base">
+                    <button type="submit" class="w-full bg-gradient-to-r from-[#065f46] to-[#059669] hover:from-[#064e3b] hover:to-[#047857] text-white font-extrabold py-2.5 rounded-xl shadow-md flex items-center justify-center gap-2 transition text-sm">
                       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-3a2 2 0 1 1 4 0v3h-4V7z"/></svg>
                       Masuk
                     </button>
 
-                    <p class="text-center text-xs text-slate-600 pt-2 border-t border-slate-100">
+                    <p class="text-center text-[11px] text-slate-600 pt-1.5 border-t border-slate-100">
                       Ket: <strong class="text-[#065f46]">admin</strong> atau nama/username guru contoh: <strong class="text-[#065f46]">siti / fauzi</strong>
                     </p>
                   </form>
@@ -583,7 +583,7 @@
           </main>
 
           <!-- Footer -->
-          <footer class="bg-[#023b2c] text-emerald-50 text-center py-2.5 px-4 text-[11px] md:text-xs font-medium">
+          <footer class="bg-[#023b2c] text-emerald-50 text-center py-2 px-4 text-[11px] font-medium shrink-0">
             &copy; Aplikasi <strong>e-Raport MDTU AR-RASYID</strong> | Versi 2026.1 | ${m.yayasan} | Bojong Wetan, Jamblang, Cirebon
           </footer>
 
@@ -750,43 +750,43 @@
         <div class="flex min-h-screen bg-gradient-to-br from-emerald-100/80 via-emerald-50 to-white">
           <!-- Sidebar -->
           <aside class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-60 bg-gradient-to-b from-[#011f17] via-[#01291e] to-[#023b2c] text-emerald-50 border-r border-emerald-950 flex flex-col transform ${ui.sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform duration-200 shadow-2xl">
-            <div class="p-3.5 bg-black/30 border-b border-white/10">
+            <div class="p-2.5 bg-black/30 border-b border-white/10 shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <div class="text-[10px] font-bold uppercase tracking-widest text-amber-300">${isAdmin ? 'ADMINISTRATOR' : `WALI KELAS ${session.kelas}`}</div>
-                  <h2 class="text-[13px] font-extrabold text-white whitespace-nowrap tracking-tight">MDTU ${state.madrasah.nama}</h2>
-                  ${!isAdmin && session.nama ? `<div class="text-[11px] text-emerald-100/90 font-semibold mt-0.5 truncate max-w-[145px]">${session.nama}</div>` : ''}
+                  <div class="text-[9.5px] font-bold uppercase tracking-widest text-amber-300">${isAdmin ? 'ADMINISTRATOR' : `WALI KELAS ${session.kelas}`}</div>
+                  <h2 class="text-[12.5px] font-extrabold text-white whitespace-nowrap tracking-tight">MDTU ${state.madrasah.nama}</h2>
+                  ${!isAdmin && session.nama ? `<div class="text-[10.5px] text-emerald-100/90 font-semibold mt-0.5 truncate max-w-[145px]">${session.nama}</div>` : ''}
                 </div>
-                <span class="font-arabic text-lg font-bold bg-white/15 text-amber-200 border border-white/20 px-2 py-0.5 rounded-lg shrink-0">الراشد</span>
+                <span class="font-arabic text-base font-bold bg-white/15 text-amber-200 border border-white/20 px-1.5 py-0.5 rounded-lg shrink-0">الراشد</span>
               </div>
-              <div class="mt-1 text-[11px] text-emerald-200/80">${ui.activeSemesterLabel}</div>
+              <div class="mt-0.5 text-[10px] text-emerald-200/80">${ui.activeSemesterLabel}</div>
             </div>
 
-            <nav class="flex-1 flex flex-col justify-evenly gap-1 overflow-hidden px-2.5 py-2 text-[12px]">
+            <nav class="flex-1 min-h-0 flex flex-col gap-1.5 overflow-y-auto px-2.5 py-2 text-[12px]">
               ${menu.map((item) => {
                 if (item.sep) {
-                  return `<div class="pt-1 pb-0.5 px-2 text-[10px] font-bold uppercase tracking-wider text-emerald-300/80">${item.label}</div>`;
+                  return `<div class="pt-2 pb-1 px-2 text-[10px] font-bold uppercase tracking-wider text-emerald-300/80">${item.label}</div>`;
                 }
                 const active = ui.mod === item.id;
                 return `
-                  <button onclick="ui.mod='${item.id}'; ui.sidebarOpen=false; render();" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition border shadow-sm ${active ? 'bg-gradient-to-r from-[#fef08a] to-[#facc15] text-[#011f17] font-extrabold border-amber-300 shadow-md' : 'bg-emerald-50/95 hover:bg-white text-[#023b2c] font-semibold border-emerald-200/80'}">
+                  <button onclick="ui.mod='${item.id}'; ui.sidebarOpen=false; render();" class="w-full shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition border shadow-sm ${active ? 'bg-gradient-to-r from-[#fef08a] to-[#facc15] text-[#011f17] font-extrabold border-amber-300 shadow-md' : 'bg-emerald-50/95 hover:bg-white text-[#023b2c] font-semibold border-emerald-200/80'}">
                     <span class="text-sm leading-none">${item.icon}</span><span class="truncate">${item.label}</span>
                   </button>
                 `;
               }).join('')}
             </nav>
 
-            <div class="p-2.5 border-t border-white/10 space-y-2 bg-black/30">
+            <div class="p-2.5 border-t border-white/10 space-y-1.5 bg-black/30 shrink-0">
               ${isAdmin ? `
                 <div class="grid grid-cols-2 gap-1.5">
-                  <button onclick="exportBackup()" class="bg-white/10 border border-white/20 hover:bg-white/20 text-white text-[11px] font-semibold py-2 rounded-lg transition">⬇ Backup JSON</button>
-                  <label class="bg-white/10 border border-white/20 hover:bg-white/20 text-white text-[11px] font-semibold py-2 rounded-lg text-center cursor-pointer transition">
+                  <button onclick="exportBackup()" class="bg-white/10 border border-white/20 hover:bg-white/20 text-white text-[10.5px] font-semibold py-1.5 rounded-lg transition">⬇ Backup JSON</button>
+                  <label class="bg-white/10 border border-white/20 hover:bg-white/20 text-white text-[10.5px] font-semibold py-1.5 rounded-lg text-center cursor-pointer transition">
                     ⬆ Restore
                     <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
                   </label>
                 </div>
               ` : ''}
-              <button onclick="logout()" class="w-full bg-rose-500/90 hover:bg-rose-600 text-white border border-rose-400/30 text-xs font-bold py-2 rounded-lg transition">
+              <button onclick="logout()" class="w-full bg-rose-500/90 hover:bg-rose-600 text-white border border-rose-400/30 text-xs font-bold py-1.5 rounded-lg transition">
                 🚪 Ganti Akun / Logout
               </button>
             </div>
@@ -803,7 +803,7 @@
     }
 
     // =========================================================================
-    // 6. MODULE: DASHBOARD (ADMIN & GURU)
+    // 6. MODULE: DASHBOARD (ADMIN & GURU) — STICKY HEADER
     // =========================================================================
     function renderDashboard() {
       const isAdmin = session?.role === 'admin';
@@ -814,8 +814,8 @@
         : 0;
 
       return `
-        <div class="space-y-6">
-          <div class="bg-gradient-to-r from-[#023b2c] via-[#065f46] to-[#047857] text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-col gap-5 lg:h-[calc(100vh-3rem)]">
+          <div class="shrink-0 bg-gradient-to-r from-[#023b2c] via-[#065f46] to-[#047857] text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="flex items-center gap-4">
               ${state.madrasah.logo ? `
                 <div class="w-14 h-14 shrink-0 bg-white/95 rounded-xl p-1.5 shadow-sm flex items-center justify-center">
@@ -834,48 +834,50 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-emerald-50/90 border border-emerald-200 border-l-4 border-l-[#065f46] p-4 rounded-xl shadow-sm">
-              <div class="text-xs font-bold text-emerald-800 uppercase">${isAdmin ? 'Total Santri' : `Santri Kelas ${session.kelas}`}</div>
-              <div class="text-3xl font-extrabold text-[#064e3b] mt-1">${visible.length}</div>
+          <div class="flex-1 min-h-0 overflow-auto space-y-6 pr-0.5">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-emerald-50/90 border border-emerald-200 border-l-4 border-l-[#065f46] p-4 rounded-xl shadow-sm">
+                <div class="text-xs font-bold text-emerald-800 uppercase">${isAdmin ? 'Total Santri' : `Santri Kelas ${session.kelas}`}</div>
+                <div class="text-3xl font-extrabold text-[#064e3b] mt-1">${visible.length}</div>
+              </div>
+              <div class="bg-sky-50/90 border border-sky-200 border-l-4 border-l-[#0b4a7a] p-4 rounded-xl shadow-sm">
+                <div class="text-xs font-bold text-sky-800 uppercase">Total Guru</div>
+                <div class="text-3xl font-extrabold text-[#08365b] mt-1">${state.teachers.length}</div>
+              </div>
+              <div class="bg-amber-50/90 border border-amber-200 border-l-4 border-l-amber-600 p-4 rounded-xl shadow-sm">
+                <div class="text-xs font-bold text-amber-800 uppercase">${isAdmin ? 'Rombel / Kelas' : 'Semester Aktif'}</div>
+                <div class="text-3xl font-extrabold text-amber-900 mt-1">${isAdmin ? kelasCount : (ui.sem === '2' ? 'Genap' : 'Ganjil')}</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-300 border-l-4 border-l-slate-700 p-4 rounded-xl shadow-sm">
+                <div class="text-xs font-bold text-slate-700 uppercase">Rata-rata Nilai</div>
+                <div class="text-3xl font-extrabold text-slate-900 mt-1">${avgAll}</div>
+              </div>
             </div>
-            <div class="bg-sky-50/90 border border-sky-200 border-l-4 border-l-[#0b4a7a] p-4 rounded-xl shadow-sm">
-              <div class="text-xs font-bold text-sky-800 uppercase">Total Guru</div>
-              <div class="text-3xl font-extrabold text-[#08365b] mt-1">${state.teachers.length}</div>
-            </div>
-            <div class="bg-amber-50/90 border border-amber-200 border-l-4 border-l-amber-600 p-4 rounded-xl shadow-sm">
-              <div class="text-xs font-bold text-amber-800 uppercase">${isAdmin ? 'Rombel / Kelas' : 'Semester Aktif'}</div>
-              <div class="text-3xl font-extrabold text-amber-900 mt-1">${isAdmin ? kelasCount : (ui.sem === '2' ? 'Genap' : 'Ganjil')}</div>
-            </div>
-            <div class="bg-slate-50 border border-slate-300 border-l-4 border-l-slate-700 p-4 rounded-xl shadow-sm">
-              <div class="text-xs font-bold text-slate-700 uppercase">Rata-rata Nilai</div>
-              <div class="text-3xl font-extrabold text-slate-900 mt-1">${avgAll}</div>
-            </div>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <button onclick="ui.mod='nilai'; render();" class="bg-white border border-slate-200 border-t-4 border-t-[#065f46] hover:bg-emerald-50/40 hover:shadow-md rounded-2xl p-5 text-left transition shadow-sm">
-              <div class="text-2xl mb-2">📝</div>
-              <div class="font-bold text-slate-900">Input Nilai (Mode Hibrid)</div>
-              <div class="text-xs text-slate-500 mt-1">Pilih Otomatis (${state.weights.tugas}/${state.weights.harian}/${state.weights.uts}/${state.weights.uas}) atau Cepat (Nilai Jadi).</div>
-            </button>
-            <button onclick="ui.mod='absensi'; render();" class="bg-white border border-slate-200 border-t-4 border-t-[#0b4a7a] hover:bg-sky-50/40 hover:shadow-md rounded-2xl p-5 text-left transition shadow-sm">
-              <div class="text-2xl mb-2">📋</div>
-              <div class="font-bold text-slate-900">Absensi &amp; Kepribadian</div>
-              <div class="text-xs text-slate-500 mt-1">Kelola catatan sakit, izin, alpa, dan sikap santri.</div>
-            </button>
-            <button onclick="ui.mod='cetak'; render();" class="bg-white border border-slate-200 border-t-4 border-t-amber-600 hover:bg-amber-50/40 hover:shadow-md rounded-2xl p-5 text-left transition shadow-sm">
-              <div class="text-2xl mb-2">🖨️</div>
-              <div class="font-bold text-slate-900">Cetak Raport Bilingual A4</div>
-              <div class="text-xs text-slate-500 mt-1">Format cermin Indonesia–Arab siap cetak / PDF.</div>
-            </button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <button onclick="ui.mod='nilai'; render();" class="bg-white border border-slate-200 border-t-4 border-t-[#065f46] hover:bg-emerald-50/40 hover:shadow-md rounded-2xl p-5 text-left transition shadow-sm">
+                <div class="text-2xl mb-2">📝</div>
+                <div class="font-bold text-slate-900">Input Nilai (Mode Hibrid)</div>
+                <div class="text-xs text-slate-500 mt-1">Pilih Otomatis (${state.weights.tugas}/${state.weights.harian}/${state.weights.uts}/${state.weights.uas}) atau Cepat (Nilai Jadi).</div>
+              </button>
+              <button onclick="ui.mod='absensi'; render();" class="bg-white border border-slate-200 border-t-4 border-t-[#0b4a7a] hover:bg-sky-50/40 hover:shadow-md rounded-2xl p-5 text-left transition shadow-sm">
+                <div class="text-2xl mb-2">📋</div>
+                <div class="font-bold text-slate-900">Absensi &amp; Kepribadian</div>
+                <div class="text-xs text-slate-500 mt-1">Kelola catatan sakit, izin, alpa, dan sikap santri.</div>
+              </button>
+              <button onclick="ui.mod='cetak'; render();" class="bg-white border border-slate-200 border-t-4 border-t-amber-600 hover:bg-amber-50/40 hover:shadow-md rounded-2xl p-5 text-left transition shadow-sm">
+                <div class="text-2xl mb-2">🖨️</div>
+                <div class="font-bold text-slate-900">Cetak Raport Bilingual A4</div>
+                <div class="text-xs text-slate-500 mt-1">Format cermin Indonesia–Arab siap cetak / PDF.</div>
+              </button>
+            </div>
           </div>
         </div>
       `;
     }
 
     // =========================================================================
-    // 11. MODULE: PUSAT CETAK (ABSENSI, KEUANGAN, BUKU INDUK, LEGER, KARTU, SURAT, SK)
+    // 11. MODULE: PUSAT CETAK — STICKY HEADER
     // =========================================================================
     function renderCetakForm() {
       const m = state.madrasah;
@@ -1476,10 +1478,10 @@
       }
 
       return `
-        <div class="space-y-4">
-          <div class="no-print bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+          <div class="no-print shrink-0 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-2">
-              <select onchange="ui.cetakFormType=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold bg-emerald-50 text-[#065f46]">
+              <select onchange="ui.cetakFormType=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold bg-emerald-50 text-[#065f46]">
                 <option value="absensi" ${ui.cetakFormType === 'absensi' ? 'selected' : ''}>1. Absensi Siswa (Sampul + Tabel)</option>
                 <option value="keuangan" ${ui.cetakFormType === 'keuangan' ? 'selected' : ''}>2. Laporan Keuangan (Sampul + Tabel)</option>
                 <option value="buku_induk" ${ui.cetakFormType === 'buku_induk' ? 'selected' : ''}>3. Buku Induk (Sampul + Biodata)</option>
@@ -1489,7 +1491,7 @@
                 <option value="surat_undangan" ${ui.cetakFormType === 'surat_undangan' ? 'selected' : ''}>7. Surat Undangan + Daftar Hadir (F4)</option>
                 <option value="sk_yayasan" ${ui.cetakFormType === 'sk_yayasan' ? 'selected' : ''}>8. SK Yayasan Pengangkatan (F4)</option>
               </select>
-              <select onchange="ui.kelasFilter=this.value; ui.selectedStudentId=null; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold bg-white">
+              <select onchange="ui.kelasFilter=this.value; ui.selectedStudentId=null; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
                 <option value="1" ${ui.kelasFilter === '1' ? 'selected' : ''}>Kelas 1</option>
                 <option value="2" ${ui.kelasFilter === '2' ? 'selected' : ''}>Kelas 2</option>
                 <option value="3" ${ui.kelasFilter === '3' ? 'selected' : ''}>Kelas 3</option>
@@ -1497,45 +1499,45 @@
                 <option value="ALL" ${ui.kelasFilter === 'ALL' ? 'selected' : ''}>Semua Kelas</option>
               </select>
               ${ui.cetakFormType === 'buku_induk' ? `
-                <select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-sky-50 text-[#0b4a7a] font-bold">
+                <select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-sky-50 text-[#0b4a7a] font-bold">
                   ${list.map((st) => `<option value="${st.id}" ${st.id === ui.selectedStudentId ? 'selected' : ''}>${st.nama}</option>`).join('')}
                 </select>
               ` : ''}
             </div>
-            <button onclick="window.print()" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-5 py-2 rounded-xl text-sm font-bold shadow-sm">
+            <button onclick="window.print()" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm">
               🖨️ Cetak / Simpan PDF (${['surat_undangan', 'sk_yayasan'].includes(ui.cetakFormType) ? 'F4' : 'A4'})
             </button>
           </div>
 
           ${ui.cetakFormType === 'surat_undangan' ? `
-            <div class="no-print bg-white border border-slate-200 rounded-2xl p-4 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
-              <div><label class="font-bold text-slate-600">Nomor Surat</label><input type="text" value="${ui.undangan.nomor}" oninput="ui.undangan.nomor=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Hari / Tanggal Acara</label><input type="text" value="${ui.undangan.hariTgl}" oninput="ui.undangan.hariTgl=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Pukul</label><input type="text" value="${ui.undangan.pukul}" oninput="ui.undangan.pukul=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Acara</label><input type="text" value="${ui.undangan.acara}" oninput="ui.undangan.acara=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Tempat</label><input type="text" value="${ui.undangan.tempat}" oninput="ui.undangan.tempat=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Tanggal Surat</label><input type="text" value="${ui.undangan.tglSurat}" oninput="ui.undangan.tglSurat=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
-              <div class="md:col-span-3"><label class="font-bold text-slate-600">Catatan</label><input type="text" value="${ui.undangan.catatan}" oninput="ui.undangan.catatan=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
+            <div class="no-print shrink-0 bg-white border border-slate-200 rounded-2xl p-3 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+              <div><label class="font-bold text-slate-600">Nomor Surat</label><input type="text" value="${ui.undangan.nomor}" oninput="ui.undangan.nomor=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Hari / Tanggal Acara</label><input type="text" value="${ui.undangan.hariTgl}" oninput="ui.undangan.hariTgl=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Pukul</label><input type="text" value="${ui.undangan.pukul}" oninput="ui.undangan.pukul=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Acara</label><input type="text" value="${ui.undangan.acara}" oninput="ui.undangan.acara=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Tempat</label><input type="text" value="${ui.undangan.tempat}" oninput="ui.undangan.tempat=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Tanggal Surat</label><input type="text" value="${ui.undangan.tglSurat}" oninput="ui.undangan.tglSurat=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
+              <div class="md:col-span-3"><label class="font-bold text-slate-600">Catatan</label><input type="text" value="${ui.undangan.catatan}" oninput="ui.undangan.catatan=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
             </div>
           ` : ''}
 
           ${ui.cetakFormType === 'sk_yayasan' ? `
-            <div class="no-print bg-white border border-slate-200 rounded-2xl p-4 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+            <div class="no-print shrink-0 bg-white border border-slate-200 rounded-2xl p-3 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
               <div>
                 <label class="font-bold text-slate-600">Pilih Guru / Kepala</label>
-                <select onchange="ui.skYayasan.teacherId=this.value; render();" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5 bg-white font-semibold">
+                <select onchange="ui.skYayasan.teacherId=this.value; render();" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5 bg-white font-semibold">
                   ${state.teachers.map((tc) => `<option value="${tc.id}" ${ui.skYayasan.teacherId === tc.id ? 'selected' : ''}>${tc.nama}</option>`).join('')}
                 </select>
               </div>
-              <div><label class="font-bold text-slate-600">Nomor SK</label><input type="text" value="${ui.skYayasan.nomor}" oninput="ui.skYayasan.nomor=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Tanggal Musyawarah</label><input type="text" value="${ui.skYayasan.tglMusyawarah}" oninput="ui.skYayasan.tglMusyawarah=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">TMT (Berlaku Mulai)</label><input type="text" value="${ui.skYayasan.tmt}" oninput="ui.skYayasan.tmt=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Tanggal Penetapan SK</label><input type="text" value="${ui.skYayasan.tglSurat}" oninput="ui.skYayasan.tglSurat=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Nama Ketua Yayasan</label><input type="text" value="${ui.skYayasan.ketuaYayasan}" oninput="ui.skYayasan.ketuaYayasan=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1.5 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Nomor SK</label><input type="text" value="${ui.skYayasan.nomor}" oninput="ui.skYayasan.nomor=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Tanggal Musyawarah</label><input type="text" value="${ui.skYayasan.tglMusyawarah}" oninput="ui.skYayasan.tglMusyawarah=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">TMT (Berlaku Mulai)</label><input type="text" value="${ui.skYayasan.tmt}" oninput="ui.skYayasan.tmt=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Tanggal Penetapan SK</label><input type="text" value="${ui.skYayasan.tglSurat}" oninput="ui.skYayasan.tglSurat=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Nama Ketua Yayasan</label><input type="text" value="${ui.skYayasan.ketuaYayasan}" oninput="ui.skYayasan.ketuaYayasan=this.value" onchange="render()" class="w-full rounded border border-slate-300 px-2.5 py-1 mt-0.5" /></div>
             </div>
           ` : ''}
 
-          <div class="print-zone overflow-x-auto pb-8">
+          <div class="print-zone flex-1 min-h-0 overflow-auto pb-8">
             ${previewHtml}
           </div>
         </div>
@@ -1543,7 +1545,7 @@
     }
 
     // =========================================================================
-    // 7. MODULE: INPUT NILAI (HYBRID MODE TOGGLE + EXCEL TEMPLATE)
+    // 7. MODULE: INPUT NILAI (HYBRID MODE TOGGLE + STICKY KATALOG)
     // =========================================================================
     function renderInputNilai() {
       const list = getVisibleStudents();
@@ -1552,8 +1554,8 @@
       const w = state.weights;
 
       return `
-        <div class="space-y-4">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+          <div class="shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div>
               <h1 class="text-xl font-extrabold text-slate-800">Input Nilai Santri</h1>
               <p class="text-xs text-slate-500">Perubahan otomatis tersimpan ke localStorage.</p>
@@ -1580,44 +1582,42 @@
             </div>
           </div>
 
-          <!-- Hybrid Mode Toggle -->
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div class="text-xs font-bold uppercase text-slate-500">Sakelar Mode Hibrid</div>
-              <div class="text-xs text-slate-600 mt-0.5">
-                ${isAuto
-                  ? `Otomatis aktif: <strong>${w.tugas}% Tugas + ${w.harian}% Harian + ${w.uts}% UTS + ${w.uas}% UAS</strong>`
-                  : 'Mode Cepat aktif: <strong>Langsung Isi Nilai Raport Jadi</strong>'}
+          <!-- Satu Baris Katalog Sticky: Sakelar Mode Hibrid + Pilih Santri + Statistik -->
+          <div class="shrink-0 sticky top-0 z-20 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-sm flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5">
+            <!-- Sakelar Mode Hibrid -->
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="hidden xl:inline text-[11px] font-bold uppercase text-slate-500">Mode:</span>
+              <div class="inline-flex bg-slate-100 p-0.5 rounded-xl">
+                <button onclick="ui.gradeMode='auto'; render();" class="px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold transition whitespace-nowrap ${isAuto ? 'bg-[#0b4a7a] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                  Otomatis (${w.tugas}/${w.harian}/${w.uts}/${w.uas})
+                </button>
+                <button onclick="ui.gradeMode='direct'; render();" class="px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold transition whitespace-nowrap ${!isAuto ? 'bg-[#0b4a7a] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                  Cepat (Nilai Jadi)
+                </button>
               </div>
             </div>
-            <div class="inline-flex bg-slate-100 p-1 rounded-xl">
-              <button onclick="ui.gradeMode='auto'; render();" class="px-3 py-2 rounded-lg text-xs font-bold transition ${isAuto ? 'bg-[#0b4a7a] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
-                Otomatis: ${w.tugas}%/${w.harian}%/${w.uts}%/${w.uas}%
-              </button>
-              <button onclick="ui.gradeMode='direct'; render();" class="px-3 py-2 rounded-lg text-xs font-bold transition ${!isAuto ? 'bg-[#0b4a7a] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
-                Cepat: Nilai Jadi
-              </button>
-            </div>
+
+            ${s ? `
+              <!-- Pilih Santri + Jumlah + Rangking + Preview -->
+              <div class="flex flex-wrap lg:flex-nowrap items-center gap-2 min-w-0">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <label class="text-[11px] font-bold uppercase text-slate-500 whitespace-nowrap">Santri:</label>
+                  <select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold bg-sky-50 text-[#0b4a7a] max-w-[200px] truncate">
+                    ${list.map((st) => `<option value="${st.id}" ${st.id === s.id ? 'selected' : ''}>${st.nama} (Kls ${st.kelas})</option>`).join('')}
+                  </select>
+                </div>
+                <span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap">Jml: <strong class="text-[#0b4a7a]">${getTotalScore(s, ui.sem)}</strong></span>
+                <span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap">Rank: <strong class="text-[#0b4a7a]">#${getRank(s, ui.sem)}</strong></span>
+                <button onclick="ui.mod='cetak'; render();" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg text-[11.5px] font-bold whitespace-nowrap shrink-0">Preview Raport →</button>
+              </div>
+            ` : ''}
           </div>
 
           ${!s ? `<div class="bg-white rounded-2xl p-8 text-center text-slate-500 border border-slate-200">Belum ada data santri di kelas ini.</div>` : `
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <label class="text-xs font-bold uppercase text-slate-500">Pilih Santri:</label>
-                <select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold bg-sky-50 text-[#0b4a7a]">
-                  ${list.map((st) => `<option value="${st.id}" ${st.id === s.id ? 'selected' : ''}>${st.nama} (Kls ${st.kelas})</option>`).join('')}
-                </select>
-              </div>
-              <div class="flex items-center gap-3 text-xs">
-                <span class="bg-slate-100 px-3 py-1.5 rounded-lg font-semibold">Jumlah: <strong class="text-[#0b4a7a] text-sm">${getTotalScore(s, ui.sem)}</strong></span>
-                <span class="bg-slate-100 px-3 py-1.5 rounded-lg font-semibold">Rangking: <strong class="text-[#0b4a7a] text-sm">#${getRank(s, ui.sem)}</strong></span>
-                <button onclick="ui.mod='cetak'; render();" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg font-bold">Preview Raport →</button>
-              </div>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
+            <!-- Area Tabel Mata Pelajaran yang Menggulir -->
+            <div class="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
               <table class="w-full text-sm">
-                <thead class="bg-slate-50 text-xs uppercase text-slate-600 border-b border-slate-200">
+                <thead class="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-600 border-b border-slate-200 shadow-sm">
                   <tr>
                     <th class="px-3 py-3 text-left">Mata Pelajaran</th>
                     <th class="px-2 py-3 text-center w-14">KKM</th>
@@ -1761,15 +1761,15 @@
     }
 
     // =========================================================================
-    // 8. MODULE: ABSENSI, KEPRIBADIAN & CATATAN
+    // 8. MODULE: ABSENSI, KEPRIBADIAN & CATATAN — STICKY HEADER
     // =========================================================================
     function renderAbsensiSikap() {
       const list = getVisibleStudents();
       return `
-        <div class="space-y-4">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+          <div class="shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div>
-              <h1 class="text-xl font-extrabold text-slate-800">Absensi, Kepribadian & Catatan</h1>
+              <h1 class="text-xl font-extrabold text-slate-800">Absensi, Kepribadian &amp; Catatan</h1>
               <p class="text-xs text-slate-500">Data ini otomatis tampil di cetakan Raport A4 Indonesia–Arab.</p>
             </div>
             <div class="flex gap-2">
@@ -1789,9 +1789,9 @@
             </div>
           </div>
 
-          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
+          <div class="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
             <table class="w-full text-xs">
-              <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+              <thead class="sticky top-0 z-10 bg-slate-50 text-slate-600 uppercase border-b border-slate-200 shadow-sm">
                 <tr>
                   <th class="px-3 py-3 text-left min-w-[150px]">Nama Santri</th>
                   <th class="px-2 py-2 text-center">Kelakuan<br><span class="font-arabic text-sm font-normal">السلوك</span></th>
@@ -1858,7 +1858,7 @@
     }
 
     // =========================================================================
-    // 9. MODULE: CETAK & PREVIEW RAPORT A4
+    // 9. MODULE: CETAK & PREVIEW RAPORT A4 — STICKY HEADER
     // =========================================================================
     function renderCetakRaport() {
       const list = getVisibleStudents();
@@ -1894,11 +1894,11 @@
       }).join('');
 
       return `
-        <div class="space-y-4">
-          <div class="no-print bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+          <div class="no-print shrink-0 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-2">
               ${session.role === 'admin' ? `
-                <select onchange="ui.kelasFilter=this.value; ui.selectedStudentId=null; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-semibold">
+                <select onchange="ui.kelasFilter=this.value; ui.selectedStudentId=null; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white font-semibold">
                   <option value="1" ${ui.kelasFilter === '1' ? 'selected' : ''}>Kelas 1</option>
                   <option value="2" ${ui.kelasFilter === '2' ? 'selected' : ''}>Kelas 2</option>
                   <option value="3" ${ui.kelasFilter === '3' ? 'selected' : ''}>Kelas 3</option>
@@ -1906,20 +1906,20 @@
                   <option value="ALL" ${ui.kelasFilter === 'ALL' ? 'selected' : ''}>Semua</option>
                 </select>
               ` : ''}
-              <select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-sky-50 text-[#0b4a7a] font-bold">
+              <select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-sky-50 text-[#0b4a7a] font-bold">
                 ${list.map((st) => `<option value="${st.id}" ${st.id === s.id ? 'selected' : ''}>${st.nama}</option>`).join('')}
               </select>
-              <select onchange="ui.sem=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-semibold">
+              <select onchange="ui.sem=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white font-semibold">
                 <option value="1" ${ui.sem === '1' ? 'selected' : ''}>Semester 1 (Ganjil)</option>
                 <option value="2" ${ui.sem === '2' ? 'selected' : ''}>Semester 2 (Genap)</option>
               </select>
             </div>
-            <button onclick="window.print()" class="bg-[#0b4a7a] hover:bg-[#08365b] text-white px-5 py-2 rounded-xl text-sm font-bold shadow-sm transition">
+            <button onclick="window.print()" class="bg-[#0b4a7a] hover:bg-[#08365b] text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition">
               🖨️ Cetak / Simpan PDF (A4)
             </button>
           </div>
 
-          <div class="print-zone overflow-x-auto pb-8">
+          <div class="print-zone flex-1 min-h-0 overflow-auto pb-8">
             <div class="a4-paper">
               <div class="text-center mb-3">
                 <h2 class="text-[14.5px] font-bold uppercase tracking-wide">
@@ -2070,7 +2070,7 @@
     }
 
     // =========================================================================
-    // 10. MODULE: CETAK KELENGKAPAN RAPORT
+    // 10. MODULE: CETAK KELENGKAPAN RAPORT — STICKY HEADER
     // =========================================================================
     function renderCetakKelengkapan() {
       const list = getVisibleStudents();
@@ -2085,52 +2085,54 @@
       let sheetHtml = '';
       if (type === 'sampul') {
         sheetHtml = `
-          <div class="h-full p-8 flex flex-col items-center justify-between text-center" style="min-height: 270mm;">
-            <div class="mt-2 space-y-3 w-full max-w-xl mx-auto">
+          <div class="h-full px-12 pt-10 pb-8 flex flex-col items-center justify-between text-center" style="min-height: 270mm;">
+            <div class="w-full flex flex-col items-center">
               ${m.logo
-                ? `<img src="${m.logo}" alt="Logo Madrasah" class="w-44 h-44 object-contain mx-auto" />`
-                : `<div class="w-40 h-40 rounded-full border-4 border-[#065f46] bg-emerald-50 flex flex-col items-center justify-center mx-auto shadow-inner">
-                     <span class="font-arabic text-5xl font-bold text-[#065f46] leading-none">الراشد</span>
-                     <span class="text-[9px] font-extrabold text-[#065f46] tracking-wider mt-1">MDTU ${m.nama}</span>
+                ? `<img src="${m.logo}" alt="Logo Madrasah" class="w-32 h-32 object-contain mx-auto mb-8" />`
+                : `<div class="w-32 h-32 rounded-full border-4 border-[#065f46] bg-emerald-50 flex flex-col items-center justify-center mx-auto mb-8 shadow-inner">
+                     <span class="font-arabic text-4xl font-bold text-[#065f46] leading-none">الراشد</span>
+                     <span class="text-[8.5px] font-extrabold text-[#065f46] tracking-wider mt-1">MDTU ${m.nama}</span>
                    </div>`}
-              <div class="pt-2">
-                <div class="text-3xl font-extrabold tracking-widest uppercase">LAPORAN</div>
-                <div class="text-2xl font-extrabold tracking-wide uppercase mt-1">HASIL BELAJAR PESERTA DIDIK</div>
-                <div class="text-lg font-bold mt-1">Madrasah Diniyah Takmiliyah Ula (MDTU)</div>
+              <div>
+                <div class="text-3xl font-extrabold tracking-wide uppercase leading-tight">LAPORAN</div>
+                <div class="text-2xl font-extrabold tracking-wide uppercase leading-tight mt-0.5">HASIL BELAJAR PESERTA DIDIK</div>
+                <div class="text-base font-medium mt-3 text-slate-800">Madrasah Diniyah Takmiliyah Ula (MDTU)</div>
               </div>
             </div>
 
-            <div class="w-full max-w-lg mx-auto my-4 flex flex-col items-center text-[12px]">
-              <div class="w-full flex justify-center pl-14">
-                <table class="border-collapse text-left">
-                  <tbody>
-                    <tr><td class="py-1 font-bold w-40">NAMA MDTU</td><td class="w-4 text-center">:</td><td class="py-1 pl-2 font-semibold">${m.nama}</td></tr>
-                    <tr><td class="py-1 font-bold">NOMOR STATISTIK</td><td class="text-center">:</td><td class="py-1 pl-2 font-semibold">${m.nsdt}</td></tr>
-                    <tr><td class="py-1 font-bold">DESA/KELURAHAN</td><td class="text-center">:</td><td class="py-1 pl-2">BOJONG WETAN</td></tr>
-                    <tr><td class="py-1 font-bold">KECAMATAN</td><td class="text-center">:</td><td class="py-1 pl-2">JAMBLANG</td></tr>
-                    <tr><td class="py-1 font-bold">KABUPATEN/KOTA</td><td class="text-center">:</td><td class="py-1 pl-2 uppercase">${m.kabupaten}</td></tr>
-                    <tr><td class="py-1 font-bold">PROVINSI</td><td class="text-center">:</td><td class="py-1 pl-2">JAWA BARAT</td></tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div class="mt-6 w-full max-w-md border-2 border-black rounded-lg p-4 space-y-2.5 bg-slate-50/40 text-left mx-auto">
-                <div class="flex items-end text-[13px]">
-                  <span class="font-bold w-36 shrink-0">NAMA SANTRI</span>
-                  <span class="w-4 shrink-0">:</span>
-                  <span class="font-extrabold uppercase flex-1 border-b border-black pb-0.5">${s.nama}</span>
-                </div>
-                <div class="flex items-end text-[13px]">
-                  <span class="font-bold w-36 shrink-0">NOMOR INDUK</span>
-                  <span class="w-4 shrink-0">:</span>
-                  <span class="font-bold font-mono flex-1 border-b border-black pb-0.5">${s.nis}</span>
-                </div>
-              </div>
+            <div class="w-full max-w-[380px] mx-auto mt-10 mb-6 text-[13px]">
+              <table class="w-full border-collapse text-left">
+                <tbody>
+                  <tr><td class="py-1.5 font-bold w-40">NAMA MDTU</td><td class="w-6 text-center font-bold">:</td><td class="py-1.5 font-bold uppercase">${m.nama}</td></tr>
+                  <tr><td class="py-1.5 font-bold">NOMOR STATISTIK</td><td class="text-center font-bold">:</td><td class="py-1.5">${m.nsdt}</td></tr>
+                  <tr><td class="py-1.5 font-bold">DESA/KELURAHAN</td><td class="text-center font-bold">:</td><td class="py-1.5">BOJONG WETAN</td></tr>
+                  <tr><td class="py-1.5 font-bold">KECAMATAN</td><td class="text-center font-bold">:</td><td class="py-1.5">JAMBLANG</td></tr>
+                  <tr><td class="py-1.5 font-bold">KABUPATEN/KOTA</td><td class="text-center font-bold">:</td><td class="py-1.5 uppercase">${m.kabupaten}</td></tr>
+                  <tr><td class="py-1.5 font-bold">PROVINSI</td><td class="text-center font-bold">:</td><td class="py-1.5">JAWA BARAT</td></tr>
+                </tbody>
+              </table>
             </div>
 
-            <div class="mb-2 space-y-1.5 text-center w-full max-w-xl mx-auto">
-              <div class="text-xl font-extrabold tracking-wide uppercase">${m.yayasan}</div>
-              <div class="text-xs text-slate-700 leading-snug">
+            <div class="w-full max-w-[440px] mx-auto border border-black px-8 py-4 my-6 text-left">
+              <table class="w-full border-collapse text-[13px]">
+                <tbody>
+                  <tr>
+                    <td class="py-1 font-bold w-36">NAMA SANTRI</td>
+                    <td class="w-6 text-center font-bold">:</td>
+                    <td class="py-1 font-bold uppercase">${s.nama}</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1 font-bold">NOMOR INDUK</td>
+                    <td class="text-center font-bold">:</td>
+                    <td class="py-1">${s.nis}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="w-full max-w-[500px] mx-auto pt-4 space-y-1 text-center">
+              <div class="text-lg font-extrabold tracking-wide uppercase">${m.yayasan}</div>
+              <div class="text-[11px] text-slate-700 leading-relaxed">
                 ${m.alamat} Provinsi Jawa Barat 45156
               </div>
             </div>
@@ -2239,17 +2241,17 @@
       }
 
       return `
-        <div class="space-y-4">
-          <div class="no-print bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+          <div class="no-print shrink-0 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-2">
-              <select onchange="ui.kelengkapanType=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold bg-emerald-50 text-[#065f46]">
+              <select onchange="ui.kelengkapanType=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold bg-emerald-50 text-[#065f46]">
                 <option value="sampul" ${type === 'sampul' ? 'selected' : ''}>1. Sampul Raport</option>
                 <option value="biodata" ${type === 'biodata' ? 'selected' : ''}>2. Biodata / Keterangan Murid</option>
                 <option value="pedoman" ${type === 'pedoman' ? 'selected' : ''}>3. Pedoman Penilaian</option>
                 <option value="pindah" ${type === 'pindah' ? 'selected' : ''}>4. Keterangan Pindah Madrasah</option>
               </select>
               ${session.role === 'admin' ? `
-                <select onchange="ui.kelasFilter=this.value; ui.selectedStudentId=null; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-semibold">
+                <select onchange="ui.kelasFilter=this.value; ui.selectedStudentId=null; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white font-semibold">
                   <option value="1" ${ui.kelasFilter === '1' ? 'selected' : ''}>Kelas 1</option>
                   <option value="2" ${ui.kelasFilter === '2' ? 'selected' : ''}>Kelas 2</option>
                   <option value="3" ${ui.kelasFilter === '3' ? 'selected' : ''}>Kelas 3</option>
@@ -2257,17 +2259,17 @@
                   <option value="ALL" ${ui.kelasFilter === 'ALL' ? 'selected' : ''}>Semua</option>
                 </select>
               ` : `
-                <span class="rounded-lg border border-emerald-200 bg-emerald-50 text-[#065f46] px-3 py-2 text-sm font-bold">Kelas ${session.kelas}</span>
+                <span class="rounded-lg border border-emerald-200 bg-emerald-50 text-[#065f46] px-3 py-2 text-xs font-bold">Kelas ${session.kelas}</span>
               `}
-              <select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-sky-50 text-[#0b4a7a] font-bold">
-                ${list.map((st) => `<option value="${st.id}" ${st.id === s.id ? 'selected' : ''}>${st.nama} (Kls ${st.kelas})</option>`).join('')}
+              <select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-sky-50 text-[#0b4a7a] font-bold">
+                ${list.map((st) => `<option value="${st.id}" ${st.id === s.id ? 'selected' : ''}>${st.nama}</option>`).join('')}
               </select>
             </div>
-            <button onclick="window.print()" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-5 py-2 rounded-xl text-sm font-bold shadow-sm">
+            <button onclick="window.print()" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm">
               🖨️ Cetak / Simpan PDF (A4)
             </button>
           </div>
-          <div class="print-zone overflow-x-auto pb-8">
+          <div class="print-zone flex-1 min-h-0 overflow-auto pb-8">
             <div class="a4-paper">${sheetHtml}</div>
           </div>
         </div>
@@ -2275,19 +2277,21 @@
     }
 
     // =========================================================================
-    // 12. ADMIN MODULES
+    // 12. ADMIN MODULES — STICKY HEADER
     // =========================================================================
     function renderKelolaSemester() {
       return `
-        <div class="space-y-4">
-          <h1 class="text-xl font-extrabold text-slate-800">Kelola Semester</h1>
-          <form onsubmit="addSemester(event)" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap gap-2">
-            <input id="new-sem-label" type="text" placeholder="Contoh: 2027/2028 Ganjil" class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" required />
-            <button type="submit" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-4 py-2 rounded-lg text-sm font-bold">+ Tambah Semester</button>
-          </form>
-          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+          <div class="shrink-0 space-y-3">
+            <h1 class="text-xl font-extrabold text-slate-800">Kelola Semester</h1>
+            <form onsubmit="addSemester(event)" class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-wrap gap-2">
+              <input id="new-sem-label" type="text" placeholder="Contoh: 2027/2028 Ganjil" class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" required />
+              <button type="submit" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-4 py-2 rounded-lg text-sm font-bold">+ Tambah Semester</button>
+            </form>
+          </div>
+          <div class="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
             <table class="w-full text-sm">
-              <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
+              <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600 shadow-sm">
                 <tr><th class="px-4 py-3 text-left">Label Semester</th><th class="px-4 py-3 text-center w-32">Aksi</th></tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -2332,117 +2336,171 @@
       const editing = ui.editingStudentId ? state.students.find((x) => x.id === ui.editingStudentId) : null;
 
       return `
-        <div class="space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 class="text-xl font-extrabold text-slate-800">Data Santri</h1>
-              <p class="text-xs text-slate-500">Total: ${state.students.length} santri terdaftar. Lengkap dengan insert foto &amp; template Excel.</p>
+        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+          <!-- Sticky Toolbar Ringkas: Judul + Cari/Filter + Tombol Aksi di Atas -->
+          <div class="shrink-0 sticky top-0 z-20 bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <h1 class="text-base md:text-lg font-extrabold text-slate-800 whitespace-nowrap">Data Santri</h1>
+              <span class="text-[11px] font-bold bg-emerald-50 text-[#065f46] border border-emerald-200 px-2 py-0.5 rounded-full whitespace-nowrap">${list.length} / ${state.students.length}</span>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="downloadSantriTemplate()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 rounded-lg text-xs font-bold shadow-sm">⬇ Template Excel</button>
-              <label class="bg-[#0b4a7a] hover:bg-[#08365b] text-white px-3 py-2 rounded-lg text-xs font-bold shadow-sm cursor-pointer">
-                ⬆ Upload Excel
-                <input type="file" accept=".xlsx,.xls,.csv" onchange="uploadSantriTemplate(event)" class="hidden" />
-              </label>
-              <select onchange="ui.kelasFilter=this.value; render();" class="border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold bg-white">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select onchange="ui.kelasFilter=this.value; render();" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
                 <option value="ALL" ${kf === 'ALL' ? 'selected' : ''}>Semua Kelas</option>
                 <option value="1" ${kf === '1' ? 'selected' : ''}>Kelas 1</option>
                 <option value="2" ${kf === '2' ? 'selected' : ''}>Kelas 2</option>
                 <option value="3" ${kf === '3' ? 'selected' : ''}>Kelas 3</option>
                 <option value="4" ${kf === '4' ? 'selected' : ''}>Kelas 4</option>
               </select>
-              <input type="text" placeholder="Cari nama / NIS..." value="${ui.santriSearch || ''}" oninput="ui.santriSearch=this.value; render();" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white" />
+              <input type="text" placeholder="Cari nama / NIS..." value="${ui.santriSearch || ''}" oninput="ui.santriSearch=this.value; render();" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white w-36 sm:w-44" />
+              <button type="button" onclick="downloadSantriTemplate()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm whitespace-nowrap">⬇ Excel</button>
+              <label class="bg-[#0b4a7a] hover:bg-[#08365b] text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap">
+                ⬆ Upload
+                <input type="file" accept=".xlsx,.xls,.csv" onchange="uploadSantriTemplate(event)" class="hidden" />
+              </label>
+              <button type="submit" form="form-santri" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-sm whitespace-nowrap">
+                ${editing ? '💾 Simpan Perubahan' : '+ Tambah Santri'}
+              </button>
+              ${editing ? `<button type="button" onclick="ui.editingStudentId=null; ui.tempStudentFoto=''; render();" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">Batal</button>` : ''}
             </div>
           </div>
 
-          <form onsubmit="saveStudentForm(event)" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h2 class="text-sm font-extrabold text-[#065f46]">${editing ? 'Edit Data Santri: ' + editing.nama : '+ Tambah Santri Baru'}</h2>
-              ${editing ? `<button type="button" onclick="ui.editingStudentId=null; render();" class="text-xs font-bold text-slate-500 hover:text-slate-800">Batal Edit</button>` : ''}
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div><label class="font-bold text-slate-600">NIS *</label><input name="nis" type="text" required value="${editing ? editing.nis : ''}" placeholder="262701007" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Nama Lengkap *</label><input name="nama" type="text" required value="${editing ? editing.nama : ''}" placeholder="Nama Santri" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div>
-                <label class="font-bold text-slate-600">Kelas *</label>
-                <select name="kelas" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white font-semibold">
-                  ${['1', '2', '3', '4'].map((k) => `<option value="${k}" ${(editing ? editing.kelas : '1') === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="font-bold text-slate-600">Jenis Kelamin</label>
-                <select name="jk" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white">
-                  <option value="L" ${(editing ? editing.jk : 'L') === 'L' ? 'selected' : ''}>Laki-laki (L)</option>
-                  <option value="P" ${(editing ? editing.jk : 'L') === 'P' ? 'selected' : ''}>Perempuan (P)</option>
-                </select>
-              </div>
-              <div><label class="font-bold text-slate-600">Tempat, Tgl Lahir</label><input name="ttl" type="text" value="${editing ? (editing.ttl || '') : ''}" placeholder="Cirebon, 10 Mei 2018" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Agama</label><input name="agama" type="text" value="${editing ? (editing.agama || 'Islam') : 'Islam'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Anak ke-</label><input name="anakKe" type="text" value="${editing ? (editing.anakKe || '1') : '1'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Status Keluarga</label><input name="statusKeluarga" type="text" value="${editing ? (editing.statusKeluarga || 'Anak Kandung') : 'Anak Kandung'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Tanggal Masuk</label><input name="tglMasuk" type="text" value="${editing ? (editing.tglMasuk || '15 Juli 2026') : '15 Juli 2026'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Asal Sekolah</label><input name="asalSekolah" type="text" value="${editing ? (editing.asalSekolah || '-') : '-'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Nama Orang Tua / Wali</label><input name="ortu" type="text" value="${editing ? (editing.ortu || '') : ''}" placeholder="Nama Ayah/Ibu/Wali" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Pekerjaan Ortu</label><input name="pekerjaanOrtu" type="text" value="${editing ? (editing.pekerjaanOrtu || 'Swasta') : 'Swasta'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div class="sm:col-span-2"><label class="font-bold text-slate-600">Alamat Ortu / Wali</label><input name="alamatOrtu" type="text" value="${editing ? (editing.alamatOrtu || 'Bojong Wetan, Jamblang') : 'Bojong Wetan, Jamblang'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div class="sm:col-span-2">
-                <label class="font-bold text-slate-600">Insert Foto Santri (3×4 / 2×3)</label>
-                <div class="flex items-center gap-3 mt-0.5">
-                  <div class="w-10 h-12 rounded border border-slate-300 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
-                    ${(ui.tempStudentFoto || (editing && editing.foto))
-                      ? `<img src="${ui.tempStudentFoto || editing.foto}" class="w-full h-full object-cover" />`
-                      : `<span class="text-[9px] text-slate-400">Foto</span>`}
+          <!-- Area Gulir: Form Isian + Tabel Santri -->
+          <div class="flex-1 min-h-0 flex flex-col gap-3 overflow-auto">
+            <form id="form-santri" onsubmit="saveStudentForm(event)" class="shrink-0 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                <div><label class="font-bold text-slate-600">NIS *</label><input name="nis" type="text" required value="${editing ? editing.nis : ''}" placeholder="262701007" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Nama Lengkap *</label><input name="nama" type="text" required value="${editing ? editing.nama : ''}" placeholder="Nama Santri" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div>
+                  <label class="font-bold text-slate-600">Kelas *</label>
+                  <select name="kelas" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white font-semibold">
+                    ${['1', '2', '3', '4'].map((k) => `<option value="${k}" ${(editing ? editing.kelas : '1') === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold text-slate-600">Jenis Kelamin</label>
+                  <select name="jk" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white">
+                    <option value="L" ${(editing ? editing.jk : 'L') === 'L' ? 'selected' : ''}>Laki-laki (L)</option>
+                    <option value="P" ${(editing ? editing.jk : 'L') === 'P' ? 'selected' : ''}>Perempuan (P)</option>
+                  </select>
+                </div>
+                <div><label class="font-bold text-slate-600">Tempat, Tgl Lahir</label><input name="ttl" type="text" value="${editing ? (editing.ttl || '') : ''}" placeholder="Cirebon, 10 Mei 2018" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Agama</label><input name="agama" type="text" value="${editing ? (editing.agama || 'Islam') : 'Islam'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Anak ke-</label><input name="anakKe" type="text" value="${editing ? (editing.anakKe || '1') : '1'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Status Keluarga</label><input name="statusKeluarga" type="text" value="${editing ? (editing.statusKeluarga || 'Anak Kandung') : 'Anak Kandung'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Tanggal Masuk</label><input name="tglMasuk" type="text" value="${editing ? (editing.tglMasuk || '15 Juli 2026') : '15 Juli 2026'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Asal Sekolah</label><input name="asalSekolah" type="text" value="${editing ? (editing.asalSekolah || '-') : '-'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Nama Orang Tua / Wali</label><input name="ortu" type="text" value="${editing ? (editing.ortu || '') : ''}" placeholder="Nama Ayah/Ibu/Wali" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Pekerjaan Ortu</label><input name="pekerjaanOrtu" type="text" value="${editing ? (editing.pekerjaanOrtu || 'Swasta') : 'Swasta'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div class="sm:col-span-2"><label class="font-bold text-slate-600">Alamat Ortu / Wali</label><input name="alamatOrtu" type="text" value="${editing ? (editing.alamatOrtu || 'Bojong Wetan, Jamblang') : 'Bojong Wetan, Jamblang'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div class="sm:col-span-2">
+                  <label class="font-bold text-slate-600">Insert Foto Santri (3×4 / 2×3)</label>
+                  <div class="flex items-center gap-2.5 mt-0.5">
+                    <div class="w-9 h-11 rounded border border-slate-300 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+                      ${(ui.tempStudentFoto || (editing && editing.foto))
+                        ? `<img src="${ui.tempStudentFoto || editing.foto}" class="w-full h-full object-cover" />`
+                        : `<span class="text-[8px] text-slate-400">Foto</span>`}
+                    </div>
+                    <input type="file" accept="image/*" onchange="uploadStudentPhoto(event)" class="flex-1 text-[11px] border border-slate-300 rounded-lg px-2 py-1.5 bg-white" />
                   </div>
-                  <input type="file" accept="image/*" onchange="uploadStudentPhoto(event)" class="flex-1 text-[11px] border border-slate-300 rounded-lg px-2 py-1.5 bg-white" />
                 </div>
               </div>
-            </div>
-            <div class="flex justify-end pt-1">
-              <button type="submit" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-5 py-2 rounded-lg text-xs font-bold shadow-sm">
-                ${editing ? 'Simpan Perubahan Santri' : 'Tambah Santri'}
-              </button>
-            </div>
-          </form>
+            </form>
 
-          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead class="bg-slate-50 border-b border-slate-200 uppercase text-slate-600">
-                <tr>
-                  <th class="px-2 py-3 text-center w-12">Foto</th>
-                  <th class="px-3 py-3 text-left">NIS</th>
-                  <th class="px-3 py-3 text-left">Nama Santri</th>
-                  <th class="px-2 py-3 text-center">Kelas</th>
-                  <th class="px-2 py-3 text-center">L/P</th>
-                  <th class="px-3 py-3 text-left">TTL</th>
-                  <th class="px-3 py-3 text-left">Orang Tua / Wali</th>
-                  <th class="px-3 py-3 text-center w-28">Aksi</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${list.map((s) => `
-                  <tr class="hover:bg-slate-50/70">
-                    <td class="px-2 py-2 text-center">
-                      <div class="w-8 h-10 rounded border border-slate-200 bg-slate-50 overflow-hidden mx-auto flex items-center justify-center">
-                        ${s.foto ? `<img src="${s.foto}" class="w-full h-full object-cover" />` : `<span class="text-[8px] text-slate-400">3×4</span>`}
-                      </div>
-                    </td>
-                    <td class="px-3 py-2 font-mono">${s.nis}</td>
-                    <td class="px-3 py-2 font-semibold">${s.nama}</td>
-                    <td class="px-2 py-2 text-center font-bold">${s.kelas}</td>
-                    <td class="px-2 py-2 text-center">${s.jk}</td>
-                    <td class="px-3 py-2">${s.ttl || '-'}</td>
-                    <td class="px-3 py-2">${s.ortu || '-'}</td>
-                    <td class="px-3 py-2 text-center space-x-2">
-                      <button onclick="ui.editingStudentId='${s.id}'; ui.tempStudentFoto=''; render();" class="text-[#0b4a7a] hover:underline font-bold">Edit</button>
-                      <button onclick="deleteStudent('${s.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button>
-                    </td>
+            <div class="flex-1 min-h-[240px] bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
+              <table class="w-full text-xs">
+                <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 uppercase text-slate-600 shadow-sm">
+                  <tr>
+                    <th class="px-2 py-2.5 text-center w-12">Foto</th>
+                    <th class="px-3 py-2.5 text-left">NIS</th>
+                    <th class="px-3 py-2.5 text-left">Nama Santri</th>
+                    <th class="px-2 py-2.5 text-center">Kelas</th>
+                    <th class="px-2 py-2.5 text-center">L/P</th>
+                    <th class="px-3 py-2.5 text-left">TTL</th>
+                    <th class="px-3 py-2.5 text-left">Orang Tua / Wali</th>
+                    <th class="px-3 py-2.5 text-center w-28">Aksi</th>
                   </tr>
-                `).join('')}
-              </tbody>
-            </table>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${list.map((s) => `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-2 py-2 text-center">
+                        <div class="w-8 h-10 rounded border border-slate-200 bg-slate-50 overflow-hidden mx-auto flex items-center justify-center">
+                          ${s.foto ? `<img src="${s.foto}" class="w-full h-full object-cover" />` : `<span class="text-[8px] text-slate-400">3×4</span>`}
+                        </div>
+                      </td>
+                      <td class="px-3 py-2 font-mono">${s.nis}</td>
+                      <td class="px-3 py-2 font-semibold">${s.nama}</td>
+                      <td class="px-2 py-2 text-center font-bold">${s.kelas}</td>
+                      <td class="px-2 py-2 text-center">${s.jk}</td>
+                      <td class="px-3 py-2">${s.ttl || '-'}</td>
+                      <td class="px-3 py-2">${s.ortu || '-'}</td>
+                      <td class="px-3 py-2 text-center space-x-2">
+                        <button onclick="ui.editingStudentId='${s.id}'; ui.tempStudentFoto=''; render();" class="text-[#0b4a7a] hover:underline font-bold">Edit</button>
+                        <button onclick="deleteStudent('${s.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       `;
+    }
+
+    function saveStudentForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const data = Object.fromEntries(fd.entries());
+      const foto = ui.tempStudentFoto || '';
+
+      if (ui.editingStudentId) {
+        const idx = state.students.findIndex((x) => x.id === ui.editingStudentId);
+        if (idx >= 0) {
+          state.students[idx] = {
+            ...state.students[idx],
+            ...data,
+            foto: foto || state.students[idx].foto || '',
+          };
+        }
+        ui.editingStudentId = null;
+        ui.tempStudentFoto = '';
+        saveState('Data santri berhasil diperbarui');
+      } else {
+        const newId = 's-' + Date.now();
+        const infaq = {};
+        BULAN_INFAQ.forEach((b) => { infaq[b] = false; });
+        state.students.push({
+          id: newId,
+          ...data,
+          foto,
+          grades: { '1': makeGrades({}), '2': makeGrades({}) },
+          kepribadian: {
+            '1': { kelakuan: 'A', kerajinan: 'A', kerapihan: 'A' },
+            '2': { kelakuan: 'A', kerajinan: 'A', kerapihan: 'A' },
+          },
+          absensi: {
+            '1': { sakit: 0, izin: 0, alpa: 0 },
+            '2': { sakit: 0, izin: 0, alpa: 0 },
+          },
+          catatan: { '1': '', '2': '' },
+          keputusan: data.kelas === '4' ? 'LULUS dari MDTU AR-RASYID' : `Naik ke Kelas ${Number(data.kelas) + 1}`,
+          infaq,
+        });
+        ui.tempStudentFoto = '';
+        saveState('Santri baru berhasil ditambahkan');
+      }
+      render();
+    }
+
+    function deleteStudent(id) {
+      const idx = state.students.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      state.students.splice(idx, 1);
+      if (ui.editingStudentId === id) ui.editingStudentId = null;
+      if (ui.selectedStudentId === id) ui.selectedStudentId = null;
+      saveState('Data santri dihapus');
+      render();
     }
 
     function uploadStudentPhoto(e) {
@@ -2451,186 +2509,159 @@
       const r = new FileReader();
       r.onload = (ev) => {
         ui.tempStudentFoto = ev.target.result;
-        if (ui.editingStudentId) {
-          const s = state.students.find((x) => x.id === ui.editingStudentId);
-          if (s) s.foto = ev.target.result;
-        }
+        showToast('Foto santri siap disimpan');
         render();
       };
       r.readAsDataURL(f);
     }
 
-    function saveStudentForm(e) {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const data = {
-        nis: String(fd.get('nis') || '').trim(),
-        nama: String(fd.get('nama') || '').trim(),
-        kelas: String(fd.get('kelas') || '1'),
-        jk: String(fd.get('jk') || 'L'),
-        ttl: String(fd.get('ttl') || '').trim(),
-        agama: String(fd.get('agama') || 'Islam').trim(),
-        anakKe: String(fd.get('anakKe') || '1').trim(),
-        statusKeluarga: String(fd.get('statusKeluarga') || 'Anak Kandung').trim(),
-        tglMasuk: String(fd.get('tglMasuk') || '').trim(),
-        asalSekolah: String(fd.get('asalSekolah') || '-').trim(),
-        ortu: String(fd.get('ortu') || '').trim(),
-        pekerjaanOrtu: String(fd.get('pekerjaanOrtu') || 'Swasta').trim(),
-        alamatOrtu: String(fd.get('alamatOrtu') || '').trim(),
-      };
-      if (ui.editingStudentId) {
-        const s = state.students.find((x) => x.id === ui.editingStudentId);
-        if (s) {
-          Object.assign(s, data);
-          if (ui.tempStudentFoto) s.foto = ui.tempStudentFoto;
-        }
-        ui.editingStudentId = null;
-        ui.tempStudentFoto = '';
-        saveState('Data santri diperbarui');
-      } else {
-        const newS = {
-          id: 's-' + Date.now(), ...data, foto: ui.tempStudentFoto || '',
-          grades: { '1': makeGrades({}), '2': makeGrades({}) },
-          kepribadian: { '1': { kelakuan: 'A', kerajinan: 'A', kerapihan: 'A' }, '2': { kelakuan: 'A', kerajinan: 'A', kerapihan: 'A' } },
-          absensi: { '1': { sakit: 0, izin: 0, alpa: 0 }, '2': { sakit: 0, izin: 0, alpa: 0 } },
-          catatan: { '1': '-', '2': '-' },
-          keputusan: data.kelas === '4' ? 'LULUS dari MDTU AR-RASYID' : `Naik ke Kelas ${Number(data.kelas) + 1}`,
-          infaq: {},
-        };
-        BULAN_INFAQ.forEach((b) => { newS.infaq[b] = false; });
-        state.students.push(newS);
-        ui.tempStudentFoto = '';
-        saveState('Santri baru ditambahkan');
-      }
-      render();
-    }
-
     function downloadSantriTemplate() {
-      const headers = ['NIS','Nama','Kelas','JK','TTL','NamaOrtu','AlamatOrtu'];
-      const aoa = [headers];
-      state.students.forEach((s) => aoa.push([s.nis, s.nama, s.kelas, s.jk, s.ttl || '', s.ortu || '', s.alamatOrtu || '']));
+      const aoa = [
+        ['NIS', 'Nama', 'Kelas', 'JK', 'TTL', 'Agama', 'AnakKe', 'StatusKeluarga', 'TglMasuk', 'AsalSekolah', 'Ortu', 'AlamatOrtu', 'PekerjaanOrtu'],
+        ...state.students.map((s) => [
+          s.nis, s.nama, s.kelas, s.jk, s.ttl || '', s.agama || 'Islam',
+          s.anakKe || '1', s.statusKeluarga || 'Anak Kandung', s.tglMasuk || '',
+          s.asalSekolah || '-', s.ortu || '', s.alamatOrtu || '', s.pekerjaanOrtu || ''
+        ])
+      ];
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Santri');
-      XLSX.writeFile(wb, 'template-data-santri.xlsx');
-      showToast('Template Excel Santri berhasil diunduh');
+      XLSX.writeFile(wb, 'data-santri-mdtu.xlsx');
+      showToast('Template Excel santri berhasil diunduh');
     }
 
     function uploadSantriTemplate(e) {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = (ev) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
         try {
           const wb = XLSX.read(ev.target.result, { type: 'array' });
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
-          if (rows.length < 2) { showToast('File Excel kosong'); return; }
-          let count = 0;
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+          let added = 0;
           for (let i = 1; i < rows.length; i++) {
-            const cols = rows[i];
-            if (!cols || !cols[0]) continue;
-            const nis = String(cols[0]).trim();
-            const payload = { nis, nama: String(cols[1] || '').trim(), kelas: String(cols[2] || '1').trim(), jk: String(cols[3] || 'L').trim(), ttl: String(cols[4] || '').trim(), ortu: String(cols[5] || '').trim(), alamatOrtu: String(cols[6] || '').trim() };
-            const existing = state.students.find((x) => String(x.nis) === nis);
-            if (existing) Object.assign(existing, payload);
-            else state.students.push({ id: 's-' + Date.now() + '-' + i, ...payload, foto: '', grades: { '1': makeGrades({}), '2': makeGrades({}) }, kepribadian: { '1': { kelakuan: 'A', kerajinan: 'A', kerapihan: 'A' }, '2': { kelakuan: 'A', kerajinan: 'A', kerapihan: 'A' } }, absensi: { '1': { sakit: 0, izin: 0, alpa: 0 }, '2': { sakit: 0, izin: 0, alpa: 0 } }, catatan: { '1': '-', '2': '-' }, keputusan: '', infaq: {} });
-            count++;
+            const c = rows[i];
+            if (!c || !c[1]) continue;
+            const nis = String(c[0] || '').trim();
+            const nama = String(c[1] || '').trim();
+            const kelas = String(c[2] || '1').trim();
+            const existing = state.students.find((st) => String(st.nis) === nis && nis !== '');
+            const payload = {
+              nis, nama, kelas,
+              jk: String(c[3] || 'L').trim().toUpperCase().startsWith('P') ? 'P' : 'L',
+              ttl: String(c[4] || '').trim(),
+              agama: String(c[5] || 'Islam').trim(),
+              anakKe: String(c[6] || '1').trim(),
+              statusKeluarga: String(c[7] || 'Anak Kandung').trim(),
+              tglMasuk: String(c[8] || '').trim(),
+              asalSekolah: String(c[9] || '-').trim(),
+              ortu: String(c[10] || '').trim(),
+              alamatOrtu: String(c[11] || '').trim(),
+              pekerjaanOrtu: String(c[12] || '').trim(),
+            };
+            if (existing) {
+              Object.assign(existing, payload);
+            } else {
+              const infaq = {};
+              BULAN_INFAQ.forEach((b) => { infaq[b] = false; });
+              state.students.push({
+                id: 's-' + Date.now() + '-' + i,
+                ...payload,
+                grades: { '1': makeGrades({}), '2': makeGrades({}) },
+                kepribadian: {
+                  '1': { kelakuan: 'A', kerajinan: 'A', kerapihan: 'A' },
+                  '2': { kelakuan: 'A', kerajinan: 'A', kerapihan: 'A' },
+                },
+                absensi: {
+                  '1': { sakit: 0, izin: 0, alpa: 0 },
+                  '2': { sakit: 0, izin: 0, alpa: 0 },
+                },
+                catatan: { '1': '', '2': '' },
+                keputusan: kelas === '4' ? 'LULUS dari MDTU AR-RASYID' : `Naik ke Kelas ${Number(kelas) + 1}`,
+                infaq,
+              });
+            }
+            added++;
           }
-          saveState(`Berhasil mengimpor ${count} data santri`);
+          saveState(`Berhasil mengimpor ${added} data santri`);
           render();
-        } catch (err) { showToast('Gagal memproses file Excel'); }
+        } catch (err) {
+          showToast('Gagal memproses file Excel santri');
+        }
       };
-      r.readAsArrayBuffer(f);
-    }
-
-    function deleteStudent(id) {
-      state.students = state.students.filter((s) => s.id !== id);
-      saveState('Santri dihapus');
-      render();
+      reader.readAsArrayBuffer(file);
     }
 
     function renderDataGuru() {
       const editing = ui.editingTeacherId ? state.teachers.find((x) => x.id === ui.editingTeacherId) : null;
+
       return `
-        <div class="space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 class="text-xl font-extrabold text-slate-800">Data Guru &amp; PIN</h1>
-              <p class="text-xs text-slate-500">Tambah, edit, hapus guru, atur username login, PIN akses, dan upload/download Excel.</p>
+        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+          <!-- Sticky Toolbar Ringkas: Judul + Tombol Aksi di Atas -->
+          <div class="shrink-0 sticky top-0 z-20 bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <h1 class="text-base md:text-lg font-extrabold text-slate-800 whitespace-nowrap">Data Guru &amp; PIN</h1>
+              <span class="text-[11px] font-bold bg-sky-50 text-[#0b4a7a] border border-sky-200 px-2 py-0.5 rounded-full whitespace-nowrap">${state.teachers.length} Guru</span>
             </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="downloadGuruTemplate()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 rounded-lg text-xs font-bold shadow-sm">⬇ Template Excel</button>
-              <label class="bg-[#0b4a7a] hover:bg-[#08365b] text-white px-3 py-2 rounded-lg text-xs font-bold shadow-sm cursor-pointer">
-                ⬆ Upload Excel
-                <input type="file" accept=".xlsx,.xls,.csv" onchange="uploadGuruTemplate(event)" class="hidden" />
-              </label>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="submit" form="form-guru" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-sm whitespace-nowrap">
+                ${editing ? '💾 Simpan Perubahan' : '+ Tambah Guru'}
+              </button>
+              ${editing ? `<button type="button" onclick="ui.editingTeacherId=null; render();" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">Batal</button>` : ''}
             </div>
           </div>
 
-          <form onsubmit="saveTeacherForm(event)" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h2 class="text-sm font-extrabold text-[#065f46]">${editing ? 'Edit Data Guru: ' + editing.nama : '+ Tambah Guru Baru'}</h2>
-              ${editing ? `<button type="button" onclick="ui.editingTeacherId=null; render();" class="text-xs font-bold text-slate-500 hover:text-slate-800">Batal Edit</button>` : ''}
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div><label class="font-bold text-slate-600">Nama Lengkap *</label><input name="nama" type="text" required value="${editing ? editing.nama : ''}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Username Login *</label><input name="username" type="text" required value="${editing ? (editing.username || '') : ''}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">PIN Login *</label><input name="pin" type="text" required value="${editing ? (editing.pin || '0000') : '0000'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div>
-                <label class="font-bold text-slate-600">Wali Kelas</label>
-                <select name="kelas" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white font-semibold">
-                  ${['-', '1', '2', '3', '4'].map((k) => `<option value="${k}" ${(editing ? editing.kelas : '-') === k ? 'selected' : ''}>${k === '-' ? 'Bukan Wali Kelas' : 'Kelas ' + k}</option>`).join('')}
-                </select>
+          <div class="flex-1 min-h-0 flex flex-col gap-3 overflow-auto">
+            <form id="form-guru" onsubmit="saveTeacherForm(event)" class="shrink-0 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                <div><label class="font-bold text-slate-600">Nama Lengkap *</label><input name="nama" type="text" required value="${editing ? editing.nama : ''}" placeholder="Ustadz/Ustadzah..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Username Login *</label><input name="username" type="text" required value="${editing ? (editing.username || '') : ''}" placeholder="contoh: siti" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">PIN Login *</label><input name="pin" type="text" required value="${editing ? (editing.pin || '0000') : '0000'}" placeholder="0000" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 font-mono" /></div>
+                <div>
+                  <label class="font-bold text-slate-600">Wali Kelas</label>
+                  <select name="kelas" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white font-semibold">
+                    <option value="-" ${(editing ? editing.kelas : '-') === '-' ? 'selected' : ''}>- (Bukan Wali Kelas)</option>
+                    ${['1', '2', '3', '4'].map((k) => `<option value="${k}" ${(editing ? editing.kelas : '-') === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
+                  </select>
+                </div>
+                <div><label class="font-bold text-slate-600">Jabatan</label><input name="jabatan" type="text" value="${editing ? (editing.jabatan || 'Guru') : 'Guru'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">NIP / NIY</label><input name="nip" type="text" value="${editing ? (editing.nip || '-') : '-'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Tempat, Tgl Lahir</label><input name="ttl" type="text" value="${editing ? (editing.ttl || '') : ''}" placeholder="Cirebon, ..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Pendidikan</label><input name="pendidikan" type="text" value="${editing ? (editing.pendidikan || 'S1') : 'S1'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
               </div>
-              <div><label class="font-bold text-slate-600">Jabatan</label><input name="jabatan" type="text" value="${editing ? (editing.jabatan || 'Guru') : 'Guru'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">NIP / NIY</label><input name="nip" type="text" value="${editing ? (editing.nip || '-') : '-'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div>
-                <label class="font-bold text-slate-600">Jenis Kelamin</label>
-                <select name="jk" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white">
-                  <option value="L" ${(editing ? editing.jk : 'L') === 'L' ? 'selected' : ''}>Laki-laki (L)</option>
-                  <option value="P" ${(editing ? editing.jk : 'L') === 'P' ? 'selected' : ''}>Perempuan (P)</option>
-                </select>
-              </div>
-              <div><label class="font-bold text-slate-600">Tempat, Tgl Lahir</label><input name="ttl" type="text" value="${editing ? (editing.ttl || '') : ''}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Pendidikan Terakhir</label><input name="pendidikan" type="text" value="${editing ? (editing.pendidikan || 'S1') : 'S1'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">No HP / WA</label><input name="hp" type="text" value="${editing ? (editing.hp || '-') : '-'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div class="sm:col-span-2"><label class="font-bold text-slate-600">Alamat Lengkap</label><input name="alamat" type="text" value="${editing ? (editing.alamat || 'Bojong Wetan, Jamblang') : 'Bojong Wetan, Jamblang'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-            </div>
-            <div class="flex justify-end pt-1">
-              <button type="submit" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-5 py-2 rounded-lg text-xs font-bold shadow-sm">
-                ${editing ? 'Simpan Perubahan Guru' : 'Tambah Guru'}
-              </button>
-            </div>
-          </form>
+            </form>
 
-          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead class="bg-slate-50 border-b border-slate-200 uppercase text-slate-600">
-                <tr>
-                  <th class="px-3 py-3 text-left">Nama Lengkap</th>
-                  <th class="px-3 py-3 text-left">Username</th>
-                  <th class="px-3 py-3 text-center">PIN</th>
-                  <th class="px-3 py-3 text-center">Kelas</th>
-                  <th class="px-3 py-3 text-left">Jabatan</th>
-                  <th class="px-3 py-3 text-center w-28">Aksi</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${state.teachers.map((t) => `
-                  <tr class="hover:bg-slate-50/70">
-                    <td class="px-3 py-2 font-semibold">${t.nama}</td>
-                    <td class="px-3 py-2 font-mono">${t.username || '-'}</td>
-                    <td class="px-3 py-2 text-center font-mono">${t.pin || state.pins.guru}</td>
-                    <td class="px-3 py-2 text-center font-bold">${t.kelas}</td>
-                    <td class="px-3 py-2">${t.jabatan || '-'}</td>
-                    <td class="px-3 py-2 text-center space-x-2">
-                      <button onclick="ui.editingTeacherId='${t.id}'; render();" class="text-[#0b4a7a] hover:underline font-bold">Edit</button>
-                      <button onclick="deleteTeacher('${t.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button>
-                    </td>
+            <div class="flex-1 min-h-[200px] bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
+              <table class="w-full text-xs">
+                <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 uppercase text-slate-600 shadow-sm">
+                  <tr>
+                    <th class="px-3 py-2.5 text-left">Nama Guru</th>
+                    <th class="px-3 py-2.5 text-left">Username</th>
+                    <th class="px-3 py-2.5 text-center">PIN</th>
+                    <th class="px-3 py-2.5 text-center">Wali Kelas</th>
+                    <th class="px-3 py-2.5 text-left">Jabatan</th>
+                    <th class="px-3 py-2.5 text-center w-28">Aksi</th>
                   </tr>
-                `).join('')}
-              </tbody>
-            </table>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${state.teachers.map((t) => `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-3 py-2 font-semibold text-slate-800">${t.nama}</td>
+                      <td class="px-3 py-2 font-mono text-slate-600">${t.username || '-'}</td>
+                      <td class="px-3 py-2 text-center font-mono font-bold text-[#065f46]">${t.pin || state.pins.guru}</td>
+                      <td class="px-3 py-2 text-center font-bold">${t.kelas === '-' ? '-' : `Kelas ${t.kelas}`}</td>
+                      <td class="px-3 py-2">${t.jabatan || '-'}</td>
+                      <td class="px-3 py-2 text-center space-x-2">
+                        <button onclick="ui.editingTeacherId='${t.id}'; render();" class="text-[#0b4a7a] hover:underline font-bold">Edit</button>
+                        <button onclick="deleteTeacher('${t.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       `;
@@ -2639,129 +2670,62 @@
     function saveTeacherForm(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const data = {
-        nama: String(fd.get('nama') || '').trim(),
-        username: String(fd.get('username') || '').trim(),
-        pin: String(fd.get('pin') || '0000').trim(),
-        kelas: String(fd.get('kelas') || '-'),
-        jabatan: String(fd.get('jabatan') || 'Guru').trim(),
-        nip: String(fd.get('nip') || '-').trim(),
-        jk: String(fd.get('jk') || 'L'),
-        ttl: String(fd.get('ttl') || '').trim(),
-        pendidikan: String(fd.get('pendidikan') || 'S1').trim(),
-        hp: String(fd.get('hp') || '-').trim(),
-        alamat: String(fd.get('alamat') || '').trim(),
-      };
+      const data = Object.fromEntries(fd.entries());
       if (ui.editingTeacherId) {
-        const t = state.teachers.find((x) => x.id === ui.editingTeacherId);
-        if (t) Object.assign(t, data);
+        const idx = state.teachers.findIndex((x) => x.id === ui.editingTeacherId);
+        if (idx >= 0) state.teachers[idx] = { ...state.teachers[idx], ...data };
         ui.editingTeacherId = null;
-        saveState('Data guru diperbarui');
+        saveState('Data guru berhasil diperbarui');
       } else {
-        state.teachers.push({ id: 't-' + Date.now(), ...data });
-        saveState('Guru baru ditambahkan');
+        state.teachers.push({ id: 't-' + Date.now(), jk: 'L', hp: '-', alamat: '-', ...data });
+        saveState('Guru baru berhasil ditambahkan');
       }
       render();
     }
 
     function deleteTeacher(id) {
-      state.teachers = state.teachers.filter((t) => t.id !== id);
+      const idx = state.teachers.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      state.teachers.splice(idx, 1);
+      if (ui.editingTeacherId === id) ui.editingTeacherId = null;
       saveState('Data guru dihapus');
       render();
     }
 
-    function downloadGuruTemplate() {
-      const aoa = [['Nama','Username','PIN','Kelas','Jabatan','NIP']];
-      state.teachers.forEach((t) => aoa.push([t.nama, t.username || '', t.pin || '0000', t.kelas || '-', t.jabatan || '', t.nip || '-']));
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Guru');
-      XLSX.writeFile(wb, 'template-data-guru.xlsx');
-      showToast('Template Excel Guru berhasil diunduh');
-    }
-
-    function uploadGuruTemplate(e) {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = (ev) => {
-        try {
-          const wb = XLSX.read(ev.target.result, { type: 'array' });
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
-          if (rows.length < 2) { showToast('File Excel kosong'); return; }
-          let count = 0;
-          for (let i = 1; i < rows.length; i++) {
-            const cols = rows[i];
-            if (!cols || !cols[0]) continue;
-            const payload = { nama: String(cols[0]).trim(), username: String(cols[1] || '').trim(), pin: String(cols[2] || '0000').trim(), kelas: String(cols[3] || '-').trim(), jabatan: String(cols[4] || 'Guru').trim(), nip: String(cols[5] || '-').trim() };
-            const existing = state.teachers.find((x) => (payload.username && x.username === payload.username) || x.nama === payload.nama);
-            if (existing) Object.assign(existing, payload);
-            else state.teachers.push({ id: 't-' + Date.now() + '-' + i, ...payload });
-            count++;
-          }
-          saveState(`Berhasil mengimpor ${count} data guru`);
-          render();
-        } catch (err) { showToast('Gagal memproses file Excel'); }
-      };
-      r.readAsArrayBuffer(f);
-    }
-
     function renderKkmBobot() {
       const w = state.weights;
-      const editingSubj = ui.editingSubjectId ? SUBJECTS.find((x) => x.id === ui.editingSubjectId) : null;
       return `
-        <div class="space-y-4">
-          <h1 class="text-xl font-extrabold text-slate-800">Mapel, KKM &amp; Bobot Nilai</h1>
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-            ${['tugas', 'harian', 'uts', 'uas'].map((k) => `
-              <div>
-                <label class="font-bold uppercase text-slate-600">${k} (%)</label>
-                <input type="number" min="0" max="100" value="${w[k]}" onchange="state.weights['${k}']=Number(this.value||0); saveState('Bobot diperbarui'); render();" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1 font-bold" />
-              </div>
-            `).join('')}
+        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+          <div class="shrink-0 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+            <h1 class="text-base md:text-lg font-extrabold text-slate-800">Mata Pelajaran, KKM &amp; Bobot Nilai</h1>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="font-bold text-slate-600">Bobot (%):</span>
+              ${['tugas', 'harian', 'uts', 'uas'].map((k) => `
+                <label class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                  <span class="uppercase font-bold text-slate-500">${k}</span>
+                  <input type="number" min="0" max="100" value="${w[k]}" onchange="state.weights['${k}']=Number(this.value||0); saveState('Bobot diperbarui'); render();" class="w-12 text-center font-bold border border-slate-300 rounded px-1 py-0.5 bg-white" />
+                </label>
+              `).join('')}
+            </div>
           </div>
-
-          <form onsubmit="saveSubjectForm(event)" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h2 class="text-sm font-extrabold text-[#065f46]">${editingSubj ? 'Edit Mapel: ' + editingSubj.label : '+ Tambah Mapel Baru'}</h2>
-              ${editingSubj ? `<button type="button" onclick="ui.editingSubjectId=null; render();" class="text-xs font-bold text-slate-500">Batal Edit</button>` : ''}
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div>
-                <label class="font-bold text-slate-600">Kelompok</label>
-                <select name="group" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white font-semibold">
-                  <option value="A" ${(editingSubj ? editingSubj.group : 'A') === 'A' ? 'selected' : ''}>A. Pelajaran Utama</option>
-                  <option value="B" ${(editingSubj ? editingSubj.group : 'A') === 'B' ? 'selected' : ''}>B. Muatan Lokal</option>
-                </select>
-              </div>
-              <div><label class="font-bold text-slate-600">Nama Mapel *</label><input name="label" type="text" required value="${editingSubj ? editingSubj.label : ''}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-              <div><label class="font-bold text-slate-600">Nama Arab</label><input name="arab" type="text" value="${editingSubj ? editingSubj.arab : ''}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 font-arabic text-right" /></div>
-              <div><label class="font-bold text-slate-600">KKM</label><input name="kkm" type="number" min="0" max="100" value="${editingSubj ? (state.kkm[editingSubj.id] ?? editingSubj.kkm ?? 70) : 70}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 font-bold" /></div>
-            </div>
-            <div class="flex justify-end"><button type="submit" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-5 py-2 rounded-lg text-xs font-bold">${editingSubj ? 'Simpan Perubahan' : 'Tambah Mapel'}</button></div>
-          </form>
-
-          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
+          <div class="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
             <table class="w-full text-xs">
-              <thead class="bg-slate-50 border-b border-slate-200 uppercase text-slate-600">
+              <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 uppercase text-slate-600 shadow-sm">
                 <tr>
-                  <th class="px-3 py-3 text-center w-14">Kel</th>
-                  <th class="px-3 py-3 text-left">Mata Pelajaran</th>
-                  <th class="px-3 py-3 text-right">Arab</th>
-                  <th class="px-3 py-3 text-center w-24">KKM</th>
-                  <th class="px-3 py-3 text-center w-28">Aksi</th>
+                  <th class="px-3 py-2.5 text-center w-12">Kel</th>
+                  <th class="px-3 py-2.5 text-left">Mata Pelajaran</th>
+                  <th class="px-3 py-2.5 text-right">Arab</th>
+                  <th class="px-3 py-2.5 text-center w-24">KKM</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${SUBJECTS.map((m) => `
-                  <tr class="hover:bg-slate-50/70">
-                    <td class="px-3 py-2 text-center font-bold">${m.group}</td>
-                    <td class="px-3 py-2 font-semibold">${m.label}</td>
-                    <td class="px-3 py-2 text-right font-arabic text-sm">${m.arab}</td>
-                    <td class="px-3 py-2 text-center"><input type="number" min="0" max="100" value="${state.kkm[m.id] ?? m.kkm ?? 70}" onchange="state.kkm['${m.id}']=Number(this.value||70); saveState('KKM diperbarui');" class="w-16 border border-slate-300 rounded px-2 py-1 text-center font-bold" /></td>
-                    <td class="px-3 py-2 text-center space-x-2">
-                      <button onclick="ui.editingSubjectId='${m.id}'; render();" class="text-[#0b4a7a] hover:underline font-bold">Edit</button>
-                      <button onclick="deleteSubject('${m.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button>
+                ${SUBJECTS.map((sub) => `
+                  <tr>
+                    <td class="px-3 py-2 text-center font-bold">${sub.group}</td>
+                    <td class="px-3 py-2 font-semibold">${sub.label}</td>
+                    <td class="px-3 py-2 text-right font-arabic text-base">${sub.arab}</td>
+                    <td class="px-3 py-2 text-center">
+                      <input type="number" min="0" max="100" value="${state.kkm[sub.id] ?? sub.kkm}" onchange="state.kkm['${sub.id}']=Number(this.value||70); saveState('KKM diperbarui');" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold" />
                     </td>
                   </tr>
                 `).join('')}
@@ -2772,63 +2736,51 @@
       `;
     }
 
-    function saveSubjectForm(e) {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const group = String(fd.get('group') || 'A');
-      const label = String(fd.get('label') || '').trim();
-      const arab = String(fd.get('arab') || '').trim();
-      const kkmVal = Math.max(0, Math.min(100, Number(fd.get('kkm') || 70)));
-      if (!label) return;
-      if (ui.editingSubjectId) {
-        const s = SUBJECTS.find((x) => x.id === ui.editingSubjectId);
-        if (s) { s.group = group; s.label = label; s.arab = arab; s.kkm = kkmVal; state.kkm[s.id] = kkmVal; }
-        ui.editingSubjectId = null;
-        showToast('Mata pelajaran diperbarui');
-      } else {
-        const id = label.toLowerCase().replace(/[^a-z0-9]/g, '') + Date.now().toString().slice(-4);
-        SUBJECTS.push({ id, group, label, arab, kkm: kkmVal });
-        state.kkm[id] = kkmVal;
-        showToast('Mata pelajaran baru ditambahkan');
-      }
-      state.subjects = SUBJECTS.map((x) => ({ ...x }));
-      saveState();
-      render();
-    }
-
-    function deleteSubject(id) {
-      const idx = SUBJECTS.findIndex((x) => x.id === id);
-      if (idx === -1) return;
-      SUBJECTS.splice(idx, 1);
-      delete state.kkm[id];
-      state.subjects = SUBJECTS.map((x) => ({ ...x }));
-      saveState('Mata pelajaran dihapus');
-      render();
-    }
-
     function renderInfaq() {
+      const list = getVisibleStudents();
+      const nom = Number(state.madrasah.nominalInfaq || 0);
       return `
-        <div class="space-y-4">
-          <h1 class="text-xl font-extrabold text-slate-800">Keuangan / Infaq Santri</h1>
-          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead class="bg-slate-50 border-b border-slate-200 uppercase text-slate-600">
+        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+          <div class="shrink-0 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+            <div>
+              <h1 class="text-base md:text-lg font-extrabold text-slate-800">Buku Infaq Santri</h1>
+              <p class="text-[11px] text-slate-500">Centang bulan yang sudah dibayar. Nominal per bulan: <strong>${formatRupiah(nom)}</strong></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select onchange="ui.kelasFilter=this.value; render();" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
+                <option value="1" ${ui.kelasFilter === '1' ? 'selected' : ''}>Kelas 1</option>
+                <option value="2" ${ui.kelasFilter === '2' ? 'selected' : ''}>Kelas 2</option>
+                <option value="3" ${ui.kelasFilter === '3' ? 'selected' : ''}>Kelas 3</option>
+                <option value="4" ${ui.kelasFilter === '4' ? 'selected' : ''}>Kelas 4</option>
+                <option value="ALL" ${ui.kelasFilter === 'ALL' ? 'selected' : ''}>Semua</option>
+              </select>
+              <input type="number" value="${nom}" onchange="state.madrasah.nominalInfaq=Number(this.value||0); saveState('Nominal infaq diperbarui'); render();" class="w-28 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold" />
+            </div>
+          </div>
+          <div class="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
+            <table class="w-full text-[11px]">
+              <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 uppercase text-slate-600 shadow-sm">
                 <tr>
-                  <th class="px-3 py-3 text-left min-w-[160px]">Nama Santri</th>
+                  <th class="px-3 py-2.5 text-left sticky left-0 bg-slate-50 min-w-[160px]">Nama Santri</th>
                   ${BULAN_INFAQ.map((b) => `<th class="px-1.5 py-2 text-center">${b.slice(0, 3)}</th>`).join('')}
+                  <th class="px-3 py-2.5 text-right">Total</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${state.students.map((s) => `
-                  <tr>
-                    <td class="px-3 py-2 font-semibold">${s.nama}</td>
-                    ${BULAN_INFAQ.map((b) => `
-                      <td class="px-1.5 py-2 text-center">
-                        <input type="checkbox" ${s.infaq && s.infaq[b] ? 'checked' : ''} onchange="toggleInfaq('${s.id}','${b}',this.checked)" class="w-4 h-4 accent-[#065f46] cursor-pointer" />
-                      </td>
-                    `).join('')}
-                  </tr>
-                `).join('')}
+                ${list.map((s) => {
+                  const paid = BULAN_INFAQ.filter((b) => s.infaq && s.infaq[b]).length;
+                  return `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-3 py-2 font-semibold sticky left-0 bg-white">${s.nama}</td>
+                      ${BULAN_INFAQ.map((b) => `
+                        <td class="px-1.5 py-2 text-center">
+                          <input type="checkbox" ${s.infaq && s.infaq[b] ? 'checked' : ''} onchange="toggleInfaq('${s.id}','${b}',this.checked)" class="w-4 h-4 accent-[#065f46] cursor-pointer" />
+                        </td>
+                      `).join('')}
+                      <td class="px-3 py-2 text-right font-bold text-[#065f46]">${formatRupiah(paid * nom)}</td>
+                    </tr>
+                  `;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -2836,61 +2788,58 @@
       `;
     }
 
-    function toggleInfaq(sid, bulan, checked) {
+    function toggleInfaq(sid, bulan, val) {
       const s = state.students.find((x) => x.id === sid);
       if (!s) return;
       if (!s.infaq) s.infaq = {};
-      s.infaq[bulan] = checked;
-      saveState('Status infaq diperbarui');
+      s.infaq[bulan] = !!val;
+      saveState('Status infaq tersimpan');
+      render();
     }
 
     function renderMadrasah() {
       const m = state.madrasah;
       return `
-        <div class="space-y-4">
-          <h1 class="text-xl font-extrabold text-slate-800">Data Madrasah &amp; Logo</h1>
-          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-            <div><label class="text-xs font-bold text-slate-600">Nama MDTU</label><input type="text" value="${m.nama}" onchange="state.madrasah.nama=this.value; saveState('Tersimpan');" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1" /></div>
-            <div><label class="text-xs font-bold text-slate-600">Nama Yayasan</label><input type="text" value="${m.yayasan}" onchange="state.madrasah.yayasan=this.value; saveState('Tersimpan');" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1" /></div>
-            <div><label class="text-xs font-bold text-slate-600">NSDT</label><input type="text" value="${m.nsdt}" onchange="state.madrasah.nsdt=this.value; saveState('Tersimpan');" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1" /></div>
-            <div><label class="text-xs font-bold text-slate-600">Kabupaten / Kota</label><input type="text" value="${m.kabupaten}" onchange="state.madrasah.kabupaten=this.value; saveState('Tersimpan');" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1" /></div>
-            <div><label class="text-xs font-bold text-slate-600">Tahun Pelajaran</label><input type="text" value="${m.tapel}" onchange="state.madrasah.tapel=this.value; saveState('Tersimpan');" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1" /></div>
-            <div><label class="text-xs font-bold text-slate-600">Nominal Infaq / Bulan (Rp)</label><input type="number" value="${m.nominalInfaq}" onchange="state.madrasah.nominalInfaq=Number(this.value||0); saveState('Tersimpan');" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1" /></div>
-            <div><label class="text-xs font-bold text-slate-600">Kepala Madrasah</label><input type="text" value="${m.kepala}" onchange="state.madrasah.kepala=this.value; saveState('Tersimpan');" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1" /></div>
-            <div><label class="text-xs font-bold text-slate-600">NIP / NIY Kepala</label><input type="text" value="${m.nipKepala || '-'}" onchange="state.madrasah.nipKepala=this.value; saveState('Tersimpan');" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1" /></div>
-            <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Alamat Lengkap</label><input type="text" value="${m.alamat}" onchange="state.madrasah.alamat=this.value; saveState('Tersimpan');" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1" /></div>
-            <div>
-              <label class="text-xs font-bold text-slate-600">Logo Madrasah (PNG)</label>
-              <div class="flex items-center gap-3 mt-1">
-                ${m.logo ? `<img src="${m.logo}" class="w-12 h-12 object-contain border border-slate-200 rounded-lg p-1 bg-white" />` : `<div class="w-12 h-12 rounded-lg border border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400">Kosong</div>`}
-                <input type="file" accept="image/*" onchange="uploadMadrasahLogo(event)" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 text-xs" />
-                ${m.logo ? `<button type="button" onclick="state.madrasah.logo=''; saveState('Logo dihapus'); render();" class="text-xs text-rose-600 font-bold">Hapus</button>` : ''}
-              </div>
-            </div>
-            <div>
-              <label class="text-xs font-bold text-slate-600">Logo Yayasan (PNG)</label>
-              <div class="flex items-center gap-3 mt-1">
-                ${m.logoYayasan ? `<img src="${m.logoYayasan}" class="w-12 h-12 object-contain border border-slate-200 rounded-lg p-1 bg-white" />` : `<div class="w-12 h-12 rounded-lg border border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400">Kosong</div>`}
-                <input type="file" accept="image/*" onchange="uploadYayasanLogo(event)" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 text-xs" />
-                ${m.logoYayasan ? `<button type="button" onclick="state.madrasah.logoYayasan=''; saveState('Logo dihapus'); render();" class="text-xs text-rose-600 font-bold">Hapus</button>` : ''}
-              </div>
-            </div>
-            <div class="md:col-span-2">
-              <label class="text-xs font-bold text-slate-600">Background Dashboard / Halaman Login (JPG / PNG)</label>
-              <div class="flex items-center gap-3 mt-1">
-                ${m.bgDashboard ? `<img src="${m.bgDashboard}" class="w-24 h-12 object-cover border border-slate-200 rounded-lg bg-white" />` : `<div class="w-24 h-12 rounded-lg border border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400">Kosong</div>`}
-                <input type="file" accept="image/*" onchange="uploadDashboardBg(event)" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 text-xs" />
-                ${m.bgDashboard ? `<button type="button" onclick="state.madrasah.bgDashboard=''; saveState('Background dihapus'); render();" class="text-xs text-rose-600 font-bold">Hapus</button>` : ''}
-              </div>
-            </div>
-            <div class="md:col-span-2 flex justify-end pt-2 border-t border-slate-100">
-              <button type="button" onclick="saveState('Perubahan Data Madrasah berhasil disimpan'); render();" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-sm">
-                💾 Simpan Perubahan Data Madrasah
-              </button>
-            </div>
+        <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
+          <div class="shrink-0 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex items-center justify-between">
+            <h1 class="text-base md:text-lg font-extrabold text-slate-800">Pengaturan Data Madrasah</h1>
+            <button type="submit" form="form-madrasah" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-4 py-1.5 rounded-lg text-xs font-bold shadow-sm">💾 Simpan Perubahan</button>
           </div>
+          <form id="form-madrasah" onsubmit="saveMadrasahForm(event)" class="flex-1 min-h-0 overflow-auto bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div><label class="font-bold text-slate-600">Nama MDTU</label><input name="nama" value="${m.nama}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Nama Yayasan</label><input name="yayasan" value="${m.yayasan}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">NSDT</label><input name="nsdt" value="${m.nsdt}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Kabupaten / Kota</label><input name="kabupaten" value="${m.kabupaten}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5" /></div>
+              <div class="md:col-span-2"><label class="font-bold text-slate-600">Alamat Lengkap</label><input name="alamat" value="${m.alamat}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Kepala Madrasah</label><input name="kepala" value="${m.kepala}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">NIP / NIY Kepala</label><input name="nipKepala" value="${m.nipKepala}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Tanggal Raport Sem 1</label><input name="tglSem1" value="${m.tglSem1}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">Tanggal Raport Sem 2</label><input name="tglSem2" value="${m.tglSem2}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5" /></div>
+              <div><label class="font-bold text-slate-600">PIN Admin</label><input name="pinAdmin" value="${state.pins.admin}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5 font-mono" /></div>
+              <div><label class="font-bold text-slate-600">PIN Guru Default</label><input name="pinGuru" value="${state.pins.guru}" class="w-full border border-slate-300 rounded-lg px-3 py-2 mt-0.5 font-mono" /></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100 text-xs">
+              <div><label class="font-bold text-slate-600">Logo Madrasah</label><input type="file" accept="image/*" onchange="uploadMadrasahLogo(event)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 mt-1" /></div>
+              <div><label class="font-bold text-slate-600">Logo Yayasan</label><input type="file" accept="image/*" onchange="uploadYayasanLogo(event)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 mt-1" /></div>
+              <div><label class="font-bold text-slate-600">Background Login</label><input type="file" accept="image/*" onchange="uploadDashboardBg(event)" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 mt-1" /></div>
+            </div>
+          </form>
         </div>
       `;
+    }
+
+    function saveMadrasahForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const data = Object.fromEntries(fd.entries());
+      if (data.pinAdmin) state.pins.admin = data.pinAdmin;
+      if (data.pinGuru) state.pins.guru = data.pinGuru;
+      delete data.pinAdmin;
+      delete data.pinGuru;
+      state.madrasah = { ...state.madrasah, ...data };
+      saveState('Data madrasah berhasil disimpan');
+      render();
     }
 
     function uploadMadrasahLogo(e) {
