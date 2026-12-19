@@ -4,6 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>e-Raport MDTU AR-RASYID</title>
+
+  <!-- Open Graph / Preview WhatsApp, Facebook, Telegram -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://arrasyidbusiness.github.io/eraportmdtu/" />
+  <meta property="og:title" content="e-Raport MDTU AR-RASYID" />
+  <meta property="og:description" content="Aplikasi Laporan Hasil Belajar Madrasah Diniyah Takmiliyah Ula (MDTU) AR-RASYID Bojong Wetan, Jamblang, Cirebon." />
+  <meta property="og:image" content="https://arrasyidbusiness.github.io/eraportmdtu/og-image.jpg?v=1" />
+  <meta property="og:image:secure_url" content="https://arrasyidbusiness.github.io/eraportmdtu/og-image.jpg?v=1" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Twitter Card (Cadangan Preview) -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="e-Raport MDTU AR-RASYID" />
+  <meta name="twitter:description" content="Aplikasi Laporan Hasil Belajar Madrasah Diniyah Takmiliyah Ula (MDTU) AR-RASYID." />
+  <meta name="twitter:image" content="https://arrasyidbusiness.github.io/eraportmdtu/og-image.jpg?v=1" />
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS with Styling (Excel .xlsx) -->
@@ -326,7 +344,7 @@
     const SUPABASE_ROW_ID = 'mdtu_ar_rasyid_main';
     let supabaseClient = null;
     let _sbTimer = null;
-    let cloudStatus = 'connecting'; // 'connecting' | 'connected' | 'syncing' | 'error'
+    let cloudStatus = 'connecting';
     let cloudLastSync = '';
 
     try {
@@ -2615,7 +2633,6 @@
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
       const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
 
-      // Kunci baris judul (Freeze Panes baris 1)
       ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
       ws['!freeze'] = { xSplit: 0, ySplit: 1, topLeftCell: 'A2', activePane: 'bottomLeft', state: 'frozen' };
       ws['!rows'] = [{ hpt: 26 }];
@@ -2692,7 +2709,6 @@
 
       return `
         <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
-          <!-- Sticky Toolbar Ringkas: Judul + Cari/Filter + 2 Mode Download Excel + Upload + Simpan -->
           <div class="shrink-0 sticky top-0 z-20 bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
               <h1 class="text-base md:text-lg font-extrabold text-slate-800 whitespace-nowrap">Data Santri</h1>
@@ -2720,7 +2736,6 @@
             </div>
           </div>
 
-          <!-- Area Gulir: Form Isian Lengkap (EMIS + Lokal) + Tabel Santri -->
           <div class="flex-1 min-h-0 flex flex-col gap-3 overflow-auto">
             <form id="form-santri" onsubmit="saveStudentForm(event)" class="shrink-0 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
@@ -3016,14 +3031,12 @@
               added++;
             }
           }
-          // Pastikan data yang baru diunggah langsung terlihat di tabel & tidak tertutup filter/pencarian
           ui.santriSearch = '';
           ui.kelasFilter = 'ALL';
           ui.editingStudentId = null;
 
           saveState(`Upload selesai: ${added} santri baru, ${updated} diperbarui`);
           render();
-          // Simpan langsung ke Supabase Cloud tanpa menunggu jeda debounce
           if (typeof saveToSupabase === 'function') {
             saveToSupabase();
           }
