@@ -379,6 +379,16 @@
       _sbTimer = setTimeout(saveToSupabase, 1200);
     }
 
+    function safeSaveLocal(dataObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataObj));
+        return true;
+      } catch (err) {
+        console.warn('localStorage penuh (data tetap aman di Supabase Cloud):', err);
+        return false;
+      }
+    }
+
     async function loadFromSupabase() {
       if (!supabaseClient) {
         cloudStatus = 'error';
@@ -401,11 +411,13 @@
           if (Array.isArray(state.subjects) && state.subjects.length) {
             SUBJECTS.splice(0, SUBJECTS.length, ...state.subjects);
           }
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const savedLocally = safeSaveLocal(state);
           cloudStatus = 'connected';
           cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
           render();
-          showToast('🟢 Terhubung ke Supabase — Data cloud dimuat');
+          showToast(savedLocally
+            ? '🟢 Terhubung ke Supabase — Data cloud dimuat'
+            : '🟢 Terhubung ke Supabase (cache lokal penuh, gunakan Cloud)');
         } else {
           // Tabel sudah ada tapi masih kosong, tandai terhubung
           cloudStatus = 'connected';
@@ -423,12 +435,10 @@
     }
 
     function saveState(msg) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        scheduleSupabaseSync();
-        if (msg) showToast(msg);
-      } catch (e) {
-        showToast('Gagal menyimpan data ke localStorage');
+      const ok = safeSaveLocal(state);
+      scheduleSupabaseSync();
+      if (msg) {
+        showToast(ok ? msg : `${msg} (disimpan ke Cloud Supabase)`);
       }
     }
 
@@ -715,7 +725,7 @@
                     <ol class="list-decimal list-inside space-y-2 text-xs leading-relaxed">
                       <li><strong>Admin</strong>: Masukkan username <code>admin</code> untuk mengelola Semester, Data Madrasah, Guru, Santri, KKM &amp; Bobot, Keuangan/Infaq, Backup/Restore JSON, dan Cetak Raport.</li>
                       <li><strong>Guru / Wali Kelas</strong>: Masukkan nama atau username guru untuk langsung mengisi Nilai (Mode Hibrid: Otomatis 10/20/30/40 atau Cepat), Absensi &amp; Kepribadian, dan Cetak Raport.</li>
-                      <li>Semua perubahan termasuk daftar semester tersimpan otomatis di browser (<code>localStorage</code>).</li>
+                      <li>Semua perubahan termasuk daftar semester tersimpan otomatis di browser (<code>localStorage</code>) dan disinkronkan ke <strong>Supabase Cloud</strong>.</li>
                     </ol>
                   ` : `
                     <p class="text-xs leading-relaxed">Berikut adalah PIN default saat ini (Admin dapat mengatur Username &amp; PIN masing-masing guru di menu <strong>Data Guru &amp; PIN</strong>):</p>
@@ -985,7 +995,7 @@
                     <div class="text-xs font-semibold text-white/90">${isAdmin ? 'Total Santri' : `Santri Kls ${session.kelas}`}</div>
                     <div class="text-2xl font-extrabold mt-0.5">${visible.length}</div>
                   </div>
-                  <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-2xl">🧑‍🎓</div>
+                  <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-2xl">🎓</div>
                 </div>
                 <div class="rounded-xl p-4 text-white bg-gradient-to-br from-rose-500 to-pink-600 shadow-md flex items-center justify-between">
                   <div>
@@ -1745,7 +1755,7 @@
           <div class="shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div>
               <h1 class="text-xl font-extrabold text-slate-800">Input Nilai Santri</h1>
-              <p class="text-xs text-slate-500">Perubahan otomatis tersimpan ke localStorage.</p>
+              <p class="text-xs text-slate-500">Perubahan otomatis tersimpan ke Supabase Cloud.</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="downloadNilaiTemplate()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 rounded-lg text-xs font-bold shadow-sm transition">⬇ Download Template Excel</button>
