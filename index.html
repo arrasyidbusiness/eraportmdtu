@@ -6,8 +6,8 @@
   <title>e-Raport MDTU AR-RASYID</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS (Excel .xlsx) -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- SheetJS with Styling (Excel .xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <!-- Supabase JS Client (Cloud Database) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Google Fonts: Inter & Amiri (for crisp Arabic typography) -->
@@ -173,11 +173,20 @@
 
       const makeStudent = (id, nis, nama, kelas, jk, ttl, ortu, s1Scores, paid) => ({
         id, nis, nama, kelas, jk, ttl, ortu,
+        nisn: '',
+        nik: '',
+        kewarganegaraan: 'WNI',
+        noHp: '',
         agama: 'Islam',
         anakKe: '1',
         statusKeluarga: 'Anak Kandung',
         tglMasuk: '15 Juli 2026',
         asalSekolah: '-',
+        statusAyah: 'Masih Hidup',
+        namaIbu: '',
+        statusIbu: 'Masih Hidup',
+        statusWali: 'Sama dengan Ayah Kandung',
+        namaWali: '-',
         alamatOrtu: 'Bojong Wetan, Jamblang',
         pekerjaanOrtu: 'Swasta',
         grades: {
@@ -419,7 +428,6 @@
             ? '🟢 Terhubung ke Supabase — Data cloud dimuat'
             : '🟢 Terhubung ke Supabase (cache lokal penuh, gunakan Cloud)');
         } else {
-          // Tabel sudah ada tapi masih kosong, tandai terhubung
           cloudStatus = 'connected';
           cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
           updateCloudBadge();
@@ -545,14 +553,13 @@
     }
 
     // =========================================================================
-    // 4. LOGIN PAGE (PERSIS SEPERTI e_raport_mdtu_ar_rasyid.html)
+    // 4. LOGIN PAGE
     // =========================================================================
     function renderLogin() {
       const m = state.madrasah;
       const semList = Array.isArray(state.semesters) && state.semesters.length ? state.semesters : DEFAULT_SEMESTERS;
       return `
         <div class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#065f46] overflow-x-hidden">
-          <!-- Top Navbar -->
           <header class="relative bg-gradient-to-r from-[#023b2c] via-[#065f46] to-[#047857] text-white px-4 md:px-8 py-2 flex flex-wrap items-center justify-between gap-3 shadow-md z-20 overflow-hidden shrink-0">
             <div class="pointer-events-none absolute right-1/3 top-0 bottom-0 w-40 bg-emerald-400/15 skew-x-[-24deg]"></div>
             <div class="relative z-10 flex items-center gap-2.5">
@@ -582,15 +589,11 @@
             </nav>
           </header>
 
-          <!-- Main Full-Bleed Scene -->
           <main class="relative flex-1 min-h-0 ${m.bgDashboard ? 'bg-cover bg-center bg-no-repeat' : 'bg-slate-100'} overflow-hidden flex items-center" ${m.bgDashboard ? `style="background-image: url('${m.bgDashboard}');"` : ''}>
-            <!-- Overlay gradasi hijau di sisi kiri agar dasar teks menyatu mulus dengan gambar -->
             <div class="pointer-events-none absolute inset-0" style="background: linear-gradient(95deg, rgba(2, 59, 44, 0.94) 0%, rgba(6, 95, 70, 0.86) 28%, rgba(6, 95, 70, 0.35) 52%, rgba(2, 59, 44, 0.12) 100%);"></div>
 
             <div class="relative z-10 w-full max-w-[1440px] mx-auto px-4 md:px-10 py-4 flex flex-col lg:flex-row items-center justify-between gap-6">
-              <!-- Left Hero Content -->
               <div class="w-full lg:flex-1 flex flex-col items-center lg:items-start text-center lg:text-left z-10 gap-6 lg:gap-8">
-                <!-- Yayasan Header -->
                 <div class="flex items-center gap-4 lg:-mt-6">
                   <div class="w-20 h-20 md:w-24 md:h-24 shrink-0 flex items-center justify-center">
                     ${m.logoYayasan || m.logo
@@ -606,18 +609,15 @@
                   </div>
                 </div>
 
-                <!-- Title & Subtitle -->
                 <div class="flex flex-col items-center lg:items-start">
                   <div class="select-none leading-none mb-3">
                     <h1 class="text-5xl sm:text-6xl xl:text-7xl font-black tracking-tight whitespace-nowrap drop-shadow-[0_4px_12px_rgba(2,44,34,0.55)]">
                       <span class="text-white">e-Raport</span> <span class="text-[#facc15]">MDTU</span>
                     </h1>
                   </div>
-
                   <div class="bg-[#023b2c]/70 border border-emerald-300/40 text-emerald-50 font-semibold text-xs sm:text-sm px-5 py-2 rounded-full shadow text-center lg:text-left whitespace-nowrap mb-3">
                     Laporan Hasil Belajar Madrasah Diniyah Takmiliyah Ula
                   </div>
-
                   <div class="inline-flex items-center gap-1.5">
                     <span class="text-[#fde047] font-black text-sm">彡</span>
                     <div class="bg-gradient-to-b from-[#fef08a] to-[#facc15] border border-white text-[#065f46] font-extrabold text-xs px-4 py-0.5 rounded-full shadow">
@@ -628,7 +628,6 @@
                 </div>
               </div>
 
-              <!-- Right Floating Login Card (Solid Putih) -->
               <div class="w-full lg:w-auto flex items-center justify-center lg:justify-end">
                 <div class="w-full max-w-[390px] bg-white rounded-3xl p-5 sm:p-6 shadow-[0_20px_50px_rgba(2,44,34,0.35)] border border-slate-200">
                   <div class="text-center mb-3.5">
@@ -708,7 +707,6 @@
             </div>
           </main>
 
-          <!-- Footer -->
           <footer class="bg-[#023b2c] text-emerald-50 text-center py-2 px-4 text-[11px] font-medium shrink-0">
             &copy; Aplikasi <strong>e-Raport MDTU AR-RASYID</strong> | Versi 2026.1 | ${m.yayasan} | Bojong Wetan, Jamblang, Cirebon
           </footer>
@@ -819,7 +817,7 @@
     }
 
     // =========================================================================
-    // 5. MAIN LAYOUT (SIDEBAR TUA + DASHBOARD TERANG GRADASI HIJAU)
+    // 5. MAIN LAYOUT (SIDEBAR PUTIH BERSIH)
     // =========================================================================
     function renderShell() {
       const isAdmin = session.role === 'admin';
@@ -861,7 +859,6 @@
       }
 
       return `
-        <!-- Mobile Header -->
         <header class="no-print lg:hidden sticky top-0 z-30 bg-[#011f17] text-white px-4 py-3 flex items-center justify-between shadow">
           <div>
             <div class="font-bold text-sm leading-tight">MDTU ${state.madrasah.nama}</div>
@@ -871,7 +868,6 @@
         </header>
 
         <div class="flex min-h-screen bg-[#f1f5f9]">
-          <!-- Sidebar (Clean White Modern Style matching e-Rapor Reference) -->
           <aside class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white text-slate-700 border-r border-slate-200 flex flex-col transform ${ui.sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform duration-200 shadow-sm">
             <div class="h-14 px-4 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
               <div class="flex items-center gap-2 min-w-0">
@@ -917,7 +913,6 @@
 
           ${ui.sidebarOpen ? `<div onclick="ui.sidebarOpen=false; render();" class="no-print fixed inset-0 bg-black/40 z-30 lg:hidden"></div>` : ''}
 
-          <!-- Main Area with Clean Topbar (Reference Style) -->
           <div class="flex-1 min-w-0 flex flex-col">
             <header class="no-print hidden lg:flex sticky top-0 z-20 h-14 bg-white border-b border-slate-200 px-6 items-center justify-between shadow-sm">
               <div class="flex items-center gap-2 text-sm font-extrabold text-slate-700">
@@ -938,7 +933,6 @@
               </div>
             </header>
 
-            <!-- Main View -->
             <main id="main-content" class="flex-1 min-w-0 p-4 md:p-6">
               <div class="max-w-7xl mx-auto">${viewHtml}</div>
             </main>
@@ -948,7 +942,7 @@
     }
 
     // =========================================================================
-    // 6. MODULE: DASHBOARD (REFERENSI e-RAPOR SMP — REKAP DATA + PANDUAN)
+    // 6. MODULE: DASHBOARD
     // =========================================================================
     function renderDashboard() {
       const isAdmin = session?.role === 'admin';
@@ -960,7 +954,6 @@
 
       return `
         <div class="flex flex-col gap-5 lg:h-[calc(100vh-5.5rem)] overflow-auto pr-0.5">
-          <!-- Welcome Banner -->
           <div class="shrink-0 bg-gradient-to-r from-[#023b2c] via-[#065f46] to-[#059669] text-white rounded-xl px-5 py-4 shadow-md flex items-center gap-4">
             <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-2xl shrink-0">
               🛡️
@@ -975,9 +968,7 @@
             </div>
           </div>
 
-          <!-- 2-Column Layout: Rekap Data (Kiri) & Akses Cepat / Panduan (Kanan) -->
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-            <!-- Panel Kiri: Rekap Data (6 Kartu Warna-Warni) -->
             <div class="xl:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
               <div class="bg-[#065f46] text-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider">
                 Rekap Data
@@ -1028,7 +1019,6 @@
               </div>
             </div>
 
-            <!-- Panel Kanan: Akses Cepat & Panduan -->
             <div class="xl:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
               <div class="bg-[#065f46] text-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider">
                 Akses Cepat &amp; Panduan
@@ -1059,7 +1049,6 @@
             </div>
           </div>
 
-          <!-- Status Footer Bar -->
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="bg-[#065f46] text-white px-4 py-2 text-xs font-extrabold uppercase tracking-wider">
               Status Aplikasi &amp; Madrasah
@@ -1074,7 +1063,7 @@
     }
 
     // =========================================================================
-    // 11. MODULE: PUSAT CETAK — STICKY HEADER
+    // 11. MODULE: PUSAT CETAK
     // =========================================================================
     function renderCetakForm() {
       const m = state.madrasah;
@@ -1742,7 +1731,7 @@
     }
 
     // =========================================================================
-    // 7. MODULE: INPUT NILAI (HYBRID MODE TOGGLE + STICKY KATALOG)
+    // 7. MODULE: INPUT NILAI
     // =========================================================================
     function renderInputNilai() {
       const list = getVisibleStudents();
@@ -1779,9 +1768,7 @@
             </div>
           </div>
 
-          <!-- Satu Baris Katalog Sticky: Sakelar Mode Hibrid + Pilih Santri + Statistik -->
           <div class="shrink-0 sticky top-0 z-20 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-sm flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5">
-            <!-- Sakelar Mode Hibrid -->
             <div class="flex items-center gap-2 shrink-0">
               <span class="hidden xl:inline text-[11px] font-bold uppercase text-slate-500">Mode:</span>
               <div class="inline-flex bg-slate-100 p-0.5 rounded-xl">
@@ -1795,7 +1782,6 @@
             </div>
 
             ${s ? `
-              <!-- Pilih Santri + Jumlah + Rangking + Preview -->
               <div class="flex flex-wrap lg:flex-nowrap items-center gap-2 min-w-0">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <label class="text-[11px] font-bold uppercase text-slate-500 whitespace-nowrap">Santri:</label>
@@ -1811,7 +1797,6 @@
           </div>
 
           ${!s ? `<div class="bg-white rounded-2xl p-8 text-center text-slate-500 border border-slate-200">Belum ada data santri di kelas ini.</div>` : `
-            <!-- Area Tabel Mata Pelajaran yang Menggulir -->
             <div class="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
               <table class="w-full text-sm">
                 <thead class="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-600 border-b border-slate-200 shadow-sm">
@@ -1958,7 +1943,7 @@
     }
 
     // =========================================================================
-    // 8. MODULE: ABSENSI, KEPRIBADIAN & CATATAN — STICKY HEADER
+    // 8. MODULE: ABSENSI, KEPRIBADIAN & CATATAN
     // =========================================================================
     function renderAbsensiSikap() {
       const list = getVisibleStudents();
@@ -2055,7 +2040,7 @@
     }
 
     // =========================================================================
-    // 9. MODULE: CETAK & PREVIEW RAPORT A4 — STICKY HEADER
+    // 9. MODULE: CETAK & PREVIEW RAPORT A4
     // =========================================================================
     function renderCetakRaport() {
       const list = getVisibleStudents();
@@ -2267,7 +2252,7 @@
     }
 
     // =========================================================================
-    // 10. MODULE: CETAK KELENGKAPAN RAPORT — STICKY HEADER
+    // 10. MODULE: CETAK KELENGKAPAN RAPORT
     // =========================================================================
     function renderCetakKelengkapan() {
       const list = getVisibleStudents();
@@ -2474,7 +2459,7 @@
     }
 
     // =========================================================================
-    // 12. ADMIN MODULES — STICKY HEADER
+    // 12. ADMIN MODULES
     // =========================================================================
     function renderKelolaSemester() {
       return `
@@ -2523,18 +2508,191 @@
       render();
     }
 
+    // =========================================================================
+    // 12B. DATA SANTRI — DIPERBARUI (2 MODE EXCEL: LENGKAP & EMIS + FIELD EMIS)
+    // =========================================================================
+    const SANTRI_EMIS_HEADERS = [
+      'Tanggal Masuk',
+      'Nama Lengkap',
+      'Kewarganegaraan',
+      'NIK',
+      'Jenis Kelamin',
+      'Tempat Lahir',
+      'Tanggal Lahir',
+      'Agama',
+      'No Handphone',
+      'Nama Ayah Kandung',
+      'Status Ayah Kandung',
+      'Nama Ibu Kandung',
+      'Status Ibu Kandung',
+      'Status Wali',
+      'Nama Wali'
+    ];
+
+    const SANTRI_FULL_HEADERS = [
+      'NIS',
+      'NISN',
+      'Kelas',
+      'Tanggal Masuk',
+      'Nama Lengkap',
+      'Kewarganegaraan',
+      'NIK',
+      'Jenis Kelamin',
+      'Tempat Lahir',
+      'Tanggal Lahir',
+      'Agama',
+      'Anak Ke',
+      'Status dalam Keluarga',
+      'Asal Sekolah',
+      'No Handphone',
+      'Nama Ayah Kandung',
+      'Status Ayah Kandung',
+      'Nama Ibu Kandung',
+      'Status Ibu Kandung',
+      'Status Wali',
+      'Nama Wali',
+      'Pekerjaan Orang Tua',
+      'Alamat Orang Tua'
+    ];
+
+    const SANTRI_TEXT_HEADERS = new Set(['NIS', 'NISN', 'NIK', 'No Handphone']);
+
+    function splitTTL(ttl) {
+      const str = String(ttl || '').trim();
+      if (!str) return { tempat: '', tanggal: '' };
+      const idx = str.indexOf(',');
+      if (idx >= 0) {
+        return { tempat: str.slice(0, idx).trim(), tanggal: str.slice(idx + 1).trim() };
+      }
+      return { tempat: str, tanggal: '' };
+    }
+
+    function studentToSantriRowMap(s) {
+      const { tempat, tanggal } = splitTTL(s.ttl);
+      return {
+        'NIS': String(s.nis || ''),
+        'NISN': String(s.nisn || ''),
+        'Kelas': String(s.kelas || '1'),
+        'Tanggal Masuk': s.tglMasuk || '',
+        'Nama Lengkap': s.nama || '',
+        'Kewarganegaraan': s.kewarganegaraan || 'WNI',
+        'NIK': String(s.nik || ''),
+        'Jenis Kelamin': s.jk || 'L',
+        'Tempat Lahir': s.tempatLahir || tempat || '',
+        'Tanggal Lahir': s.tglLahir || tanggal || '',
+        'Agama': s.agama || 'Islam',
+        'Anak Ke': String(s.anakKe || '1'),
+        'Status dalam Keluarga': s.statusKeluarga || 'Anak Kandung',
+        'Asal Sekolah': s.asalSekolah || '',
+        'No Handphone': String(s.noHp || ''),
+        'Nama Ayah Kandung': s.ortu || '',
+        'Status Ayah Kandung': s.statusAyah || 'Masih Hidup',
+        'Nama Ibu Kandung': s.namaIbu || '',
+        'Status Ibu Kandung': s.statusIbu || 'Masih Hidup',
+        'Status Wali': s.statusWali || 'Sama dengan Ayah Kandung',
+        'Nama Wali': s.namaWali || '',
+        'Pekerjaan Orang Tua': s.pekerjaanOrtu || '',
+        'Alamat Orang Tua': s.alamatOrtu || ''
+      };
+    }
+
+    function exportSantriExcel(headers, fileName, sheetName, toastMsg) {
+      if (!window.XLSX) { showToast('Library Excel belum siap'); return; }
+      const rows = state.students.map((s) => {
+        const m = studentToSantriRowMap(s);
+        return headers.map((h) => m[h] ?? '');
+      });
+
+      const isEmis = fileName.toLowerCase().includes('emis');
+      const headerBg = isEmis ? '065F46' : '0E7490';
+      const borderStyle = {
+        top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+      };
+
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
+
+      // Kunci baris judul (Freeze Panes baris 1)
+      ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
+      ws['!freeze'] = { xSplit: 0, ySplit: 1, topLeftCell: 'A2', activePane: 'bottomLeft', state: 'frozen' };
+      ws['!rows'] = [{ hpt: 26 }];
+      ws['!cols'] = headers.map((h, ci) => {
+        let maxLen = String(h).length;
+        rows.forEach((r) => { const len = String(r[ci] ?? '').length; if (len > maxLen) maxLen = len; });
+        return { wch: Math.min(Math.max(maxLen + 4, 14), 40) };
+      });
+
+      for (let C = range.s.c; C <= range.e.c; ++C) {
+        const header = headers[C];
+        const hAddr = XLSX.utils.encode_cell({ r: 0, c: C });
+        if (ws[hAddr]) {
+          ws[hAddr].s = {
+            font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+            fill: { fgColor: { rgb: headerBg } },
+            alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+            border: borderStyle
+          };
+        }
+        for (let R = 1; R <= range.e.r; ++R) {
+          const addr = XLSX.utils.encode_cell({ r: R, c: C });
+          if (!ws[addr]) continue;
+          if (SANTRI_TEXT_HEADERS.has(header)) {
+            ws[addr].t = 's';
+            ws[addr].v = String(ws[addr].v ?? '');
+            ws[addr].z = '@';
+          }
+          ws[addr].s = {
+            font: { name: 'Calibri', sz: 10, color: { rgb: '0F172A' } },
+            fill: { fgColor: { rgb: R % 2 === 0 ? 'F8FAFC' : 'FFFFFF' } },
+            alignment: {
+              horizontal: SANTRI_TEXT_HEADERS.has(header) || header === 'Jenis Kelamin' || header === 'Kelas' || header === 'Anak Ke' ? 'center' : 'left',
+              vertical: 'center'
+            },
+            border: borderStyle
+          };
+        }
+      }
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      XLSX.writeFile(wb, fileName);
+      showToast(toastMsg);
+    }
+
+    function downloadSantriLengkap() {
+      exportSantriExcel(
+        SANTRI_FULL_HEADERS,
+        'Data_Santri_Lengkap_Aplikasi.xlsx',
+        'Data Santri Lengkap',
+        'Excel Lengkap (23 kolom) berhasil diunduh'
+      );
+    }
+
+    function downloadSantriTemplate() {
+      exportSantriExcel(
+        SANTRI_EMIS_HEADERS,
+        'Template_Unggah_Data_Santri_Baru_EMIS.xlsx',
+        'Data Santri EMIS',
+        'Excel Khusus EMIS (15 kolom) berhasil diunduh'
+      );
+    }
+
     function renderDataSantri() {
       const q = (ui.santriSearch || '').toLowerCase();
       const kf = ui.kelasFilter || 'ALL';
       const list = state.students.filter((s) =>
         (kf === 'ALL' || String(s.kelas) === String(kf)) &&
-        (!q || (s.nama || '').toLowerCase().includes(q) || String(s.nis || '').includes(q))
+        (!q || (s.nama || '').toLowerCase().includes(q) || String(s.nis || '').includes(q) || String(s.nik || '').includes(q))
       );
       const editing = ui.editingStudentId ? state.students.find((x) => x.id === ui.editingStudentId) : null;
+      const editTTL = editing ? splitTTL(editing.ttl) : { tempat: '', tanggal: '' };
 
       return `
         <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
-          <!-- Sticky Toolbar Ringkas: Judul + Cari/Filter + Tombol Aksi di Atas -->
+          <!-- Sticky Toolbar Ringkas: Judul + Cari/Filter + 2 Mode Download Excel + Upload + Simpan -->
           <div class="shrink-0 sticky top-0 z-20 bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
               <h1 class="text-base md:text-lg font-extrabold text-slate-800 whitespace-nowrap">Data Santri</h1>
@@ -2548,56 +2706,88 @@
                 <option value="3" ${kf === '3' ? 'selected' : ''}>Kelas 3</option>
                 <option value="4" ${kf === '4' ? 'selected' : ''}>Kelas 4</option>
               </select>
-              <input type="text" placeholder="Cari nama / NIS..." value="${ui.santriSearch || ''}" oninput="ui.santriSearch=this.value; render();" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white w-36 sm:w-44" />
-              <button type="button" onclick="downloadSantriTemplate()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm whitespace-nowrap">⬇ Excel</button>
+              <input type="text" placeholder="Cari nama / NIS / NIK..." value="${ui.santriSearch || ''}" oninput="ui.santriSearch=this.value; render();" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white w-36 sm:w-44" />
+              <button type="button" onclick="downloadSantriLengkap()" title="Download 23 kolom lengkap untuk aplikasi ini" class="bg-cyan-700 hover:bg-cyan-800 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm whitespace-nowrap">⬇ Lengkap</button>
+              <button type="button" onclick="downloadSantriTemplate()" title="Download 15 kolom murni format unggah EMIS" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm whitespace-nowrap">⬇ EMIS</button>
               <label class="bg-[#0b4a7a] hover:bg-[#08365b] text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap">
                 ⬆ Upload
                 <input type="file" accept=".xlsx,.xls,.csv" onchange="uploadSantriTemplate(event)" class="hidden" />
               </label>
               <button type="submit" form="form-santri" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-sm whitespace-nowrap">
-                ${editing ? '💾 Simpan Perubahan' : '+ Tambah Santri'}
+                ${editing ? '💾 Simpan' : '+ Tambah'}
               </button>
               ${editing ? `<button type="button" onclick="ui.editingStudentId=null; ui.tempStudentFoto=''; render();" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">Batal</button>` : ''}
             </div>
           </div>
 
-          <!-- Area Gulir: Form Isian + Tabel Santri -->
+          <!-- Area Gulir: Form Isian Lengkap (EMIS + Lokal) + Tabel Santri -->
           <div class="flex-1 min-h-0 flex flex-col gap-3 overflow-auto">
             <form id="form-santri" onsubmit="saveStudentForm(event)" class="shrink-0 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-                <div><label class="font-bold text-slate-600">NIS *</label><input name="nis" type="text" required value="${editing ? editing.nis : ''}" placeholder="262701007" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-                <div><label class="font-bold text-slate-600">Nama Lengkap *</label><input name="nama" type="text" required value="${editing ? editing.nama : ''}" placeholder="Nama Santri" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">NIS *</label><input name="nis" type="text" required value="${editing ? (editing.nis || '') : ''}" placeholder="262701007" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">NISN (Lokal)</label><input name="nisn" type="text" value="${editing ? (editing.nisn || '') : ''}" placeholder="10 digit NISN" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-slate-600">Nama Lengkap *</label><input name="nama" type="text" required value="${editing ? (editing.nama || '') : ''}" placeholder="Nama Santri" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
                 <div>
                   <label class="font-bold text-slate-600">Kelas *</label>
                   <select name="kelas" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white font-semibold">
-                    ${['1', '2', '3', '4'].map((k) => `<option value="${k}" ${(editing ? editing.kelas : '1') === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
+                    ${['1', '2', '3', '4'].map((k) => `<option value="${k}" ${(editing ? String(editing.kelas) : '1') === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
                   </select>
                 </div>
+                <div><label class="font-bold text-emerald-700">Tanggal Masuk (EMIS)</label><input name="tglMasuk" type="text" value="${editing ? (editing.tglMasuk || '15 Juli 2026') : '15 Juli 2026'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
                 <div>
-                  <label class="font-bold text-slate-600">Jenis Kelamin</label>
+                  <label class="font-bold text-emerald-700">Kewarganegaraan (EMIS)</label>
+                  <select name="kewarganegaraan" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white">
+                    <option value="WNI" ${(editing?.kewarganegaraan || 'WNI') === 'WNI' ? 'selected' : ''}>WNI</option>
+                    <option value="WNA" ${editing?.kewarganegaraan === 'WNA' ? 'selected' : ''}>WNA</option>
+                  </select>
+                </div>
+                <div><label class="font-bold text-emerald-700">NIK (EMIS)</label><input name="nik" type="text" value="${editing ? (editing.nik || '') : ''}" placeholder="16 digit NIK" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div>
+                  <label class="font-bold text-emerald-700">Jenis Kelamin (EMIS)</label>
                   <select name="jk" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white">
                     <option value="L" ${(editing ? editing.jk : 'L') === 'L' ? 'selected' : ''}>Laki-laki (L)</option>
                     <option value="P" ${(editing ? editing.jk : 'L') === 'P' ? 'selected' : ''}>Perempuan (P)</option>
                   </select>
                 </div>
-                <div><label class="font-bold text-slate-600">Tempat, Tgl Lahir</label><input name="ttl" type="text" value="${editing ? (editing.ttl || '') : ''}" placeholder="Cirebon, 10 Mei 2018" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-                <div><label class="font-bold text-slate-600">Agama</label><input name="agama" type="text" value="${editing ? (editing.agama || 'Islam') : 'Islam'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-emerald-700">Tempat Lahir (EMIS)</label><input name="tempatLahir" type="text" value="${editing ? (editing.tempatLahir || editTTL.tempat || '') : ''}" placeholder="Cirebon" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-emerald-700">Tanggal Lahir (EMIS)</label><input name="tglLahir" type="text" value="${editing ? (editing.tglLahir || editTTL.tanggal || '') : ''}" placeholder="10 Mei 2018" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-emerald-700">Agama (EMIS)</label><input name="agama" type="text" value="${editing ? (editing.agama || 'Islam') : 'Islam'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-emerald-700">No Handphone (EMIS)</label><input name="noHp" type="text" value="${editing ? (editing.noHp || '') : ''}" placeholder="08xxxxxxxxxx" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div><label class="font-bold text-emerald-700">Nama Ayah Kandung (EMIS)</label><input name="ortu" type="text" value="${editing ? (editing.ortu || '') : ''}" placeholder="Nama Ayah" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div>
+                  <label class="font-bold text-emerald-700">Status Ayah (EMIS)</label>
+                  <select name="statusAyah" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white">
+                    ${['Masih Hidup', 'Sudah Meninggal', 'Tidak Diketahui'].map((opt) => `<option ${(editing?.statusAyah || 'Masih Hidup') === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                  </select>
+                </div>
+                <div><label class="font-bold text-emerald-700">Nama Ibu Kandung (EMIS)</label><input name="namaIbu" type="text" value="${editing ? (editing.namaIbu || '') : ''}" placeholder="Nama Ibu" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div>
+                  <label class="font-bold text-emerald-700">Status Ibu (EMIS)</label>
+                  <select name="statusIbu" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white">
+                    ${['Masih Hidup', 'Sudah Meninggal', 'Tidak Diketahui'].map((opt) => `<option ${(editing?.statusIbu || 'Masih Hidup') === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold text-emerald-700">Status Wali (EMIS)</label>
+                  <select name="statusWali" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5 bg-white">
+                    ${['Sama dengan Ayah Kandung', 'Sama dengan Ibu Kandung', 'Lainnya'].map((opt) => `<option ${(editing?.statusWali || 'Sama dengan Ayah Kandung') === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                  </select>
+                </div>
+                <div><label class="font-bold text-emerald-700">Nama Wali (EMIS)</label><input name="namaWali" type="text" value="${editing ? (editing.namaWali || '-') : '-'}" placeholder="-" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
                 <div><label class="font-bold text-slate-600">Anak ke-</label><input name="anakKe" type="text" value="${editing ? (editing.anakKe || '1') : '1'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
                 <div><label class="font-bold text-slate-600">Status Keluarga</label><input name="statusKeluarga" type="text" value="${editing ? (editing.statusKeluarga || 'Anak Kandung') : 'Anak Kandung'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-                <div><label class="font-bold text-slate-600">Tanggal Masuk</label><input name="tglMasuk" type="text" value="${editing ? (editing.tglMasuk || '15 Juli 2026') : '15 Juli 2026'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
                 <div><label class="font-bold text-slate-600">Asal Sekolah</label><input name="asalSekolah" type="text" value="${editing ? (editing.asalSekolah || '-') : '-'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-                <div><label class="font-bold text-slate-600">Nama Orang Tua / Wali</label><input name="ortu" type="text" value="${editing ? (editing.ortu || '') : ''}" placeholder="Nama Ayah/Ibu/Wali" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
                 <div><label class="font-bold text-slate-600">Pekerjaan Ortu</label><input name="pekerjaanOrtu" type="text" value="${editing ? (editing.pekerjaanOrtu || 'Swasta') : 'Swasta'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-                <div class="sm:col-span-2"><label class="font-bold text-slate-600">Alamat Ortu / Wali</label><input name="alamatOrtu" type="text" value="${editing ? (editing.alamatOrtu || 'Bojong Wetan, Jamblang') : 'Bojong Wetan, Jamblang'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
-                <div class="sm:col-span-2">
-                  <label class="font-bold text-slate-600">Insert Foto Santri (3×4 / 2×3)</label>
-                  <div class="flex items-center gap-2.5 mt-0.5">
-                    <div class="w-9 h-11 rounded border border-slate-300 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+                <div><label class="font-bold text-slate-600">Alamat Ortu / Wali</label><input name="alamatOrtu" type="text" value="${editing ? (editing.alamatOrtu || 'Bojong Wetan, Jamblang') : 'Bojong Wetan, Jamblang'}" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mt-0.5" /></div>
+                <div>
+                  <label class="font-bold text-slate-600">Foto Santri (3×4 / 2×3)</label>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <div class="w-8 h-10 rounded border border-slate-300 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
                       ${(ui.tempStudentFoto || (editing && editing.foto))
                         ? `<img src="${ui.tempStudentFoto || editing.foto}" class="w-full h-full object-cover" />`
                         : `<span class="text-[8px] text-slate-400">Foto</span>`}
                     </div>
-                    <input type="file" accept="image/*" onchange="uploadStudentPhoto(event)" class="flex-1 text-[11px] border border-slate-300 rounded-lg px-2 py-1.5 bg-white" />
+                    <input type="file" accept="image/*" onchange="uploadStudentPhoto(event)" class="flex-1 min-w-0 text-[10px] border border-slate-300 rounded-lg px-1.5 py-1 bg-white" />
                   </div>
                 </div>
               </div>
@@ -2608,12 +2798,12 @@
                 <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 uppercase text-slate-600 shadow-sm">
                   <tr>
                     <th class="px-2 py-2.5 text-center w-12">Foto</th>
-                    <th class="px-3 py-2.5 text-left">NIS</th>
+                    <th class="px-3 py-2.5 text-left">NIS / NIK</th>
                     <th class="px-3 py-2.5 text-left">Nama Santri</th>
                     <th class="px-2 py-2.5 text-center">Kelas</th>
                     <th class="px-2 py-2.5 text-center">L/P</th>
-                    <th class="px-3 py-2.5 text-left">TTL</th>
-                    <th class="px-3 py-2.5 text-left">Orang Tua / Wali</th>
+                    <th class="px-3 py-2.5 text-left">TTL / Tgl Masuk</th>
+                    <th class="px-3 py-2.5 text-left">Ayah / Ibu / HP</th>
                     <th class="px-3 py-2.5 text-center w-28">Aksi</th>
                   </tr>
                 </thead>
@@ -2625,13 +2815,22 @@
                           ${s.foto ? `<img src="${s.foto}" class="w-full h-full object-cover" />` : `<span class="text-[8px] text-slate-400">3×4</span>`}
                         </div>
                       </td>
-                      <td class="px-3 py-2 font-mono">${s.nis}</td>
+                      <td class="px-3 py-2 font-mono">
+                        <div>${s.nis || '-'}</div>
+                        ${s.nik ? `<div class="text-[10px] text-emerald-700 font-semibold">${s.nik}</div>` : ''}
+                      </td>
                       <td class="px-3 py-2 font-semibold">${s.nama}</td>
                       <td class="px-2 py-2 text-center font-bold">${s.kelas}</td>
                       <td class="px-2 py-2 text-center">${s.jk}</td>
-                      <td class="px-3 py-2">${s.ttl || '-'}</td>
-                      <td class="px-3 py-2">${s.ortu || '-'}</td>
-                      <td class="px-3 py-2 text-center space-x-2">
+                      <td class="px-3 py-2">
+                        <div>${s.ttl || '-'}</div>
+                        <div class="text-[10px] text-slate-500">Masuk: ${s.tglMasuk || '-'}</div>
+                      </td>
+                      <td class="px-3 py-2">
+                        <div>${s.ortu || '-'}${s.namaIbu ? ' / ' + s.namaIbu : ''}</div>
+                        ${s.noHp ? `<div class="text-[10px] text-slate-500">${s.noHp}</div>` : ''}
+                      </td>
+                      <td class="px-3 py-2 text-center space-x-2 whitespace-nowrap">
                         <button onclick="ui.editingStudentId='${s.id}'; ui.tempStudentFoto=''; render();" class="text-[#0b4a7a] hover:underline font-bold">Edit</button>
                         <button onclick="deleteStudent('${s.id}')" class="text-rose-600 hover:underline font-bold">Hapus</button>
                       </td>
@@ -2649,6 +2848,8 @@
       e.preventDefault();
       const fd = new FormData(e.target);
       const data = Object.fromEntries(fd.entries());
+      const ttlCombined = [data.tempatLahir, data.tglLahir].filter((x) => x && x.trim()).join(', ');
+      if (ttlCombined) data.ttl = ttlCombined;
       const foto = ui.tempStudentFoto || '';
 
       if (ui.editingStudentId) {
@@ -2712,22 +2913,6 @@
       r.readAsDataURL(f);
     }
 
-    function downloadSantriTemplate() {
-      const aoa = [
-        ['NIS', 'Nama', 'Kelas', 'JK', 'TTL', 'Agama', 'AnakKe', 'StatusKeluarga', 'TglMasuk', 'AsalSekolah', 'Ortu', 'AlamatOrtu', 'PekerjaanOrtu'],
-        ...state.students.map((s) => [
-          s.nis, s.nama, s.kelas, s.jk, s.ttl || '', s.agama || 'Islam',
-          s.anakKe || '1', s.statusKeluarga || 'Anak Kandung', s.tglMasuk || '',
-          s.asalSekolah || '-', s.ortu || '', s.alamatOrtu || '', s.pekerjaanOrtu || ''
-        ])
-      ];
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Santri');
-      XLSX.writeFile(wb, 'data-santri-mdtu.xlsx');
-      showToast('Template Excel santri berhasil diunduh');
-    }
-
     function uploadSantriTemplate(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -2736,35 +2921,84 @@
         try {
           const wb = XLSX.read(ev.target.result, { type: 'array' });
           const ws = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+          const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+          if (aoa.length < 2) { showToast('File Excel kosong'); return; }
+
+          let headerRowIdx = aoa.findIndex((row) =>
+            row.some((cell) => /nama lengkap|nama|nik|nis|tanggal masuk/i.test(String(cell)))
+          );
+          if (headerRowIdx < 0) headerRowIdx = 0;
+          const headers = (aoa[headerRowIdx] || []).map((h) => String(h || '').trim());
+
+          const getVal = (rowObj, aliases) => {
+            for (const alias of aliases) {
+              const foundKey = Object.keys(rowObj).find((k) => k.toLowerCase() === alias.toLowerCase());
+              if (foundKey && rowObj[foundKey] !== '') return String(rowObj[foundKey]).trim();
+            }
+            return '';
+          };
+
           let added = 0;
-          for (let i = 1; i < rows.length; i++) {
-            const c = rows[i];
-            if (!c || !c[1]) continue;
-            const nis = String(c[0] || '').trim();
-            const nama = String(c[1] || '').trim();
-            const kelas = String(c[2] || '1').trim();
-            const existing = state.students.find((st) => String(st.nis) === nis && nis !== '');
+          let updated = 0;
+          for (let r = headerRowIdx + 1; r < aoa.length; r++) {
+            const arr = aoa[r];
+            if (!arr || arr.every((c) => !String(c).trim())) continue;
+            const rowObj = {};
+            headers.forEach((h, i) => { if (h) rowObj[h] = String(arr[i] ?? '').trim(); });
+
+            const nama = getVal(rowObj, ['Nama Lengkap', 'Nama']);
+            if (!nama) continue;
+            const nis = getVal(rowObj, ['NIS', 'No Induk']);
+            const nik = getVal(rowObj, ['NIK']);
+            const nisn = getVal(rowObj, ['NISN']);
+            const tempatLahir = getVal(rowObj, ['Tempat Lahir']);
+            const tglLahir = getVal(rowObj, ['Tanggal Lahir', 'Tgl Lahir']);
+            const ttlRaw = getVal(rowObj, ['TTL']);
+            const ttl = ttlRaw || [tempatLahir, tglLahir].filter(Boolean).join(', ');
+
+            const existing = state.students.find((st) =>
+              (nik && String(st.nik) === nik) ||
+              (nis && String(st.nis) === nis) ||
+              (st.nama || '').toLowerCase() === nama.toLowerCase()
+            );
+
+            const jkRaw = getVal(rowObj, ['Jenis Kelamin', 'JK', 'L/P']);
+            const kelas = getVal(rowObj, ['Kelas', 'Rombel']) || existing?.kelas || '1';
             const payload = {
-              nis, nama, kelas,
-              jk: String(c[3] || 'L').trim().toUpperCase().startsWith('P') ? 'P' : 'L',
-              ttl: String(c[4] || '').trim(),
-              agama: String(c[5] || 'Islam').trim(),
-              anakKe: String(c[6] || '1').trim(),
-              statusKeluarga: String(c[7] || 'Anak Kandung').trim(),
-              tglMasuk: String(c[8] || '').trim(),
-              asalSekolah: String(c[9] || '-').trim(),
-              ortu: String(c[10] || '').trim(),
-              alamatOrtu: String(c[11] || '').trim(),
-              pekerjaanOrtu: String(c[12] || '').trim(),
+              nis: nis || existing?.nis || '',
+              nisn: nisn || existing?.nisn || '',
+              nik: nik || existing?.nik || '',
+              kewarganegaraan: getVal(rowObj, ['Kewarganegaraan']) || existing?.kewarganegaraan || 'WNI',
+              nama,
+              kelas,
+              jk: jkRaw ? (jkRaw.toUpperCase().startsWith('P') ? 'P' : 'L') : (existing?.jk || 'L'),
+              tempatLahir: tempatLahir || existing?.tempatLahir || '',
+              tglLahir: tglLahir || existing?.tglLahir || '',
+              ttl: ttl || existing?.ttl || '',
+              agama: getVal(rowObj, ['Agama']) || existing?.agama || 'Islam',
+              anakKe: getVal(rowObj, ['Anak Ke', 'AnakKe']) || existing?.anakKe || '1',
+              statusKeluarga: getVal(rowObj, ['Status dalam Keluarga', 'StatusKeluarga']) || existing?.statusKeluarga || 'Anak Kandung',
+              tglMasuk: getVal(rowObj, ['Tanggal Masuk', 'TglMasuk']) || existing?.tglMasuk || '',
+              asalSekolah: getVal(rowObj, ['Asal Sekolah', 'AsalSekolah']) || existing?.asalSekolah || '-',
+              noHp: getVal(rowObj, ['No Handphone', 'No HP', 'No. HP', 'HP']) || existing?.noHp || '',
+              ortu: getVal(rowObj, ['Nama Ayah Kandung', 'Ortu', 'Nama Ayah']) || existing?.ortu || '',
+              statusAyah: getVal(rowObj, ['Status Ayah Kandung']) || existing?.statusAyah || 'Masih Hidup',
+              namaIbu: getVal(rowObj, ['Nama Ibu Kandung', 'Nama Ibu']) || existing?.namaIbu || '',
+              statusIbu: getVal(rowObj, ['Status Ibu Kandung']) || existing?.statusIbu || 'Masih Hidup',
+              statusWali: getVal(rowObj, ['Status Wali']) || existing?.statusWali || 'Sama dengan Ayah Kandung',
+              namaWali: getVal(rowObj, ['Nama Wali']) || existing?.namaWali || '-',
+              alamatOrtu: getVal(rowObj, ['Alamat Orang Tua', 'AlamatOrtu', 'Alamat']) || existing?.alamatOrtu || '',
+              pekerjaanOrtu: getVal(rowObj, ['Pekerjaan Orang Tua', 'PekerjaanOrtu', 'Pekerjaan']) || existing?.pekerjaanOrtu || '',
             };
+
             if (existing) {
               Object.assign(existing, payload);
+              updated++;
             } else {
               const infaq = {};
               BULAN_INFAQ.forEach((b) => { infaq[b] = false; });
               state.students.push({
-                id: 's-' + Date.now() + '-' + i,
+                id: 's-' + Date.now() + '-' + r,
                 ...payload,
                 grades: { '1': makeGrades({}), '2': makeGrades({}) },
                 kepribadian: {
@@ -2779,16 +3013,26 @@
                 keputusan: kelas === '4' ? 'LULUS dari MDTU AR-RASYID' : `Naik ke Kelas ${Number(kelas) + 1}`,
                 infaq,
               });
+              added++;
             }
-            added++;
           }
-          saveState(`Berhasil mengimpor ${added} data santri`);
+          // Pastikan data yang baru diunggah langsung terlihat di tabel & tidak tertutup filter/pencarian
+          ui.santriSearch = '';
+          ui.kelasFilter = 'ALL';
+          ui.editingStudentId = null;
+
+          saveState(`Upload selesai: ${added} santri baru, ${updated} diperbarui`);
           render();
+          // Simpan langsung ke Supabase Cloud tanpa menunggu jeda debounce
+          if (typeof saveToSupabase === 'function') {
+            saveToSupabase();
+          }
         } catch (err) {
           showToast('Gagal memproses file Excel santri');
         }
       };
       reader.readAsArrayBuffer(file);
+      e.target.value = '';
     }
 
     function renderDataGuru() {
@@ -2796,7 +3040,6 @@
 
       return `
         <div class="flex flex-col gap-3 lg:h-[calc(100vh-3rem)]">
-          <!-- Sticky Toolbar Ringkas: Judul + Tombol Aksi di Atas -->
           <div class="shrink-0 sticky top-0 z-20 bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
               <h1 class="text-base md:text-lg font-extrabold text-slate-800 whitespace-nowrap">Data Guru &amp; PIN</h1>
