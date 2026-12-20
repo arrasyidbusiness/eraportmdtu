@@ -764,10 +764,22 @@
           </header>
 
           <main class="relative flex-1 min-h-0 ${m.bgDashboard ? 'bg-cover bg-center bg-no-repeat' : 'bg-slate-100'} overflow-hidden flex items-center" ${m.bgDashboard ? `style="background-image: url('${m.bgDashboard}');"` : ''}>
-            <div class="pointer-events-none absolute inset-0" style="background: linear-gradient(95deg, rgba(2, 59, 44, 0.94) 0%, rgba(6, 95, 70, 0.86) 28%, rgba(6, 95, 70, 0.35) 52%, rgba(2, 59, 44, 0.12) 100%);"></div>
+            <!-- Gradasi hijau halus 1/3 lebar layar pada desktop (berakhir transparan tepat di 33.33%) -->
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-y-0 left-0 w-1/3 z-0 hidden lg:block"
+              style="background: linear-gradient(90deg, rgba(2, 59, 44, 0.92) 0%, rgba(2, 59, 44, 0.88) 28%, rgba(2, 59, 44, 0.72) 46%, rgba(2, 59, 44, 0.50) 62%, rgba(2, 59, 44, 0.28) 76%, rgba(2, 59, 44, 0.12) 86%, rgba(2, 59, 44, 0.04) 93%, rgba(2, 59, 44, 0.01) 97%, rgba(2, 59, 44, 0) 100%);"
+            ></div>
+            <!-- Gradasi hijau halus 1/3 tinggi area pada mobile/tablet (berakhir transparan tepat di 33.33%) -->
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-x-0 top-0 h-1/3 z-0 lg:hidden"
+              style="background: linear-gradient(180deg, rgba(2, 59, 44, 0.92) 0%, rgba(2, 59, 44, 0.86) 28%, rgba(2, 59, 44, 0.68) 48%, rgba(2, 59, 44, 0.45) 64%, rgba(2, 59, 44, 0.24) 78%, rgba(2, 59, 44, 0.09) 88%, rgba(2, 59, 44, 0.02) 95%, rgba(2, 59, 44, 0) 100%);"
+            ></div>
 
             <div class="relative z-10 w-full max-w-[1440px] mx-auto px-4 md:px-10 py-4 flex flex-col lg:flex-row items-center justify-between gap-6">
-              <div class="w-full lg:flex-1 flex flex-col items-center lg:items-start text-center lg:text-left z-10 gap-6 lg:gap-8">
+              <!-- Wrapper area teks -->
+              <div class="relative w-full lg:w-fit max-w-full flex flex-col items-center lg:items-start text-center lg:text-left z-10 gap-6 lg:gap-8">
                 <div class="flex items-center gap-4 lg:-mt-6">
                   <div class="w-20 h-20 md:w-24 md:h-24 shrink-0 flex items-center justify-center">
                     ${m.logoYayasan || m.logo
@@ -776,7 +788,7 @@
                            <span class="font-arabic text-3xl md:text-4xl font-bold text-[#facc15] leading-none">أر</span>
                          </div>`}
                   </div>
-                  <div class="leading-tight text-left drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">
+                  <div class="leading-tight text-left drop-shadow-[0_3px_10px_rgba(0,0,0,0.75)]">
                     <div class="text-lg md:text-2xl font-black text-white uppercase tracking-tight">${m.yayasan}</div>
                     <div class="text-sm md:text-base font-bold text-emerald-100 mt-0.5">Bojong Wetan, Jamblang, Cirebon</div>
                     <div class="text-xs md:text-sm font-extrabold text-[#fde047] mt-0.5">NSDT : ${m.nsdt}</div>
@@ -784,7 +796,7 @@
                 </div>
 
                 <div class="flex flex-col items-center lg:items-start">
-                  <h1 class="text-5xl sm:text-6xl xl:text-7xl font-black tracking-tight whitespace-nowrap drop-shadow-[0_4px_12px_rgba(2,44,34,0.55)] mb-3">
+                  <h1 class="text-5xl sm:text-6xl xl:text-7xl font-black tracking-tight whitespace-nowrap drop-shadow-[0_4px_14px_rgba(0,0,0,0.72)] mb-3">
                     <span class="text-white">e-Raport</span> <span class="text-[#facc15]">MDTU</span>
                   </h1>
                   <div class="bg-[#023b2c]/70 border border-emerald-300/40 text-emerald-50 font-semibold text-xs sm:text-sm px-5 py-2 rounded-full shadow text-center lg:text-left whitespace-nowrap mb-3">
@@ -796,7 +808,7 @@
                 </div>
               </div>
 
-              <div class="w-full lg:w-auto flex items-center justify-center lg:justify-end">
+              <div class="relative z-20 w-full lg:w-auto flex items-center justify-center lg:justify-end">
                 <div class="w-full max-w-[390px] bg-white rounded-3xl p-5 sm:p-6 shadow-[0_20px_50px_rgba(2,44,34,0.35)] border border-slate-200">
                   <div class="text-center mb-3.5">
                     <h2 class="text-2xl font-black tracking-tight text-[#065f46]">MASUK</h2>
@@ -1752,25 +1764,30 @@
                 </table>
               </div>
 
-              <!-- Kotak Keterangan Kelas / Dokumen -->
-              <div class="w-full max-w-[450px] mx-auto rounded-lg overflow-hidden my-3 text-left" style="border: 2px solid ${accent};">
-                <div class="px-4 py-1.5 text-center text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-white" style="background-color: ${accent};">
-                  Keterangan Dokumen
-                </div>
-                <div class="px-6 py-3.5 bg-white">
-                  <table class="w-full border-collapse text-[12.5px]">
-                    <tbody>
-                      ${detailRows.map((row) => `
-                        <tr>
-                          <td class="py-1 font-bold w-40 text-slate-700">${row.label}</td>
-                          <td class="w-5 text-center font-bold">:</td>
-                          <td class="py-1 font-extrabold uppercase text-slate-900">${row.value}</td>
-                        </tr>
-                      `).join('')}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <!-- Kotak Keterangan Dokumen atau Tahun Pelajaran Saja (untuk Laporan Keuangan, Buku Induk & Leger Nilai) -->
+              ${opts.simpleTapelOnly
+                ? `<div class="w-full max-w-[380px] mx-auto my-5 py-3.5 px-6 rounded-xl text-center" style="border: 2px solid ${accent}; background-color: ${accentSoft};">
+                     <div class="text-[11px] font-extrabold uppercase tracking-[0.22em]" style="color: ${accent};">Tahun Pelajaran</div>
+                     <div class="text-2xl font-extrabold tracking-wider text-slate-900 mt-1">${m.tapel || '-'}</div>
+                   </div>`
+                : `<div class="w-full max-w-[450px] mx-auto rounded-lg overflow-hidden my-3 text-left" style="border: 2px solid ${accent};">
+                     <div class="px-4 py-1.5 text-center text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-white" style="background-color: ${accent};">
+                       Keterangan Dokumen
+                     </div>
+                     <div class="px-6 py-3.5 bg-white">
+                       <table class="w-full border-collapse text-[12.5px]">
+                         <tbody>
+                           ${detailRows.map((row) => `
+                             <tr>
+                               <td class="py-1 font-bold w-40 text-slate-700">${row.label}</td>
+                               <td class="w-5 text-center font-bold">:</td>
+                               <td class="py-1 font-extrabold uppercase text-slate-900">${row.value}</td>
+                             </tr>
+                           `).join('')}
+                         </tbody>
+                       </table>
+                     </div>
+                   </div>`}
 
               <!-- Footer Yayasan & Alamat Lengkap -->
               <div class="w-full max-w-[500px] mx-auto pt-3 space-y-1 text-center">
@@ -1837,7 +1854,6 @@
             rows: [
               { label: 'KELAS', value: kelasLabel === 'SEMUA' ? 'SEMUA KELAS' : `KELAS ${kelasLabel}` },
               { label: 'SEMESTER', value: isSem2 ? '2 (GENAP)' : '1 (GANJIL)' },
-              { label: 'WALI KELAS', value: wali.nama },
               { label: 'TAHUN PELAJARAN', value: m.tapel },
             ],
           })}
@@ -1916,12 +1932,7 @@
             accentSoft: '#fffbeb',
             accentBorder: '#fde68a',
             gold: '#d97706',
-            rows: [
-              { label: 'KELAS', value: kelasLabel === 'SEMUA' ? 'SEMUA KELAS' : `KELAS ${kelasLabel}` },
-              { label: 'NOMINAL INFAQ', value: `${formatRupiah(nom)} / BULAN` },
-              { label: 'WALI / BENDAHARA', value: wali.nama },
-              { label: 'TAHUN PELAJARAN', value: m.tapel },
-            ],
+            simpleTapelOnly: true,
           })}
           <div class="a4-paper">
             <div class="a4-full-page">
@@ -1973,12 +1984,7 @@
               accentSoft: '#f0f9ff',
               accentBorder: '#bae6fd',
               gold: '#0284c7',
-              rows: [
-                { label: 'KELAS', value: kelasLabel === 'SEMUA' ? 'SEMUA KELAS' : `KELAS ${kelasLabel}` },
-                { label: 'JUMLAH SANTRI', value: `${list.length} SANTRI` },
-                { label: 'KEPALA MADRASAH', value: m.kepala },
-                { label: 'TAHUN PELAJARAN', value: m.tapel },
-              ],
+              simpleTapelOnly: true,
             })}
             ${biodataPages}
           `;
@@ -2009,12 +2015,7 @@
             accentSoft: '#f0fdfa',
             accentBorder: '#99f6e4',
             gold: '#0d9488',
-            rows: [
-              { label: 'KELAS', value: kelasLabel === 'SEMUA' ? 'SEMUA KELAS' : `KELAS ${kelasLabel}` },
-              { label: 'SEMESTER', value: isSem2 ? '2 (GENAP)' : '1 (GANJIL)' },
-              { label: 'WALI KELAS', value: wali.nama },
-              { label: 'TAHUN PELAJARAN', value: m.tapel },
-            ],
+            simpleTapelOnly: true,
           })}
           <div class="a4-paper">
             <div class="a4-full-page">
