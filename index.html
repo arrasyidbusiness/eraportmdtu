@@ -1538,7 +1538,8 @@
           for (let i = 1; i < rows.length; i++) {
             const cols = rows[i];
             if (!cols || !cols.length) continue;
-            const s = state.students.find((st) => String(st.nis) === String(cols[0] || '').trim());
+            const nisCell = cleanIdNumber(cols[0]);
+            const s = nisCell ? state.students.find((st) => cleanIdNumber(st.nis) === nisCell) : null;
             if (!s) continue;
             if (!s.grades) s.grades = {};
             if (!s.grades[ui.sem]) s.grades[ui.sem] = makeGrades({});
@@ -1546,8 +1547,10 @@
               if (idx < 2) return;
               const [subjId, field] = h.split('_');
               if (!subjId || !field) return;
+              const rawCell = cols[idx];
+              if (rawCell === '' || rawCell === null || rawCell === undefined || String(rawCell).trim() === '-') return;
               if (!s.grades[ui.sem][subjId]) s.grades[ui.sem][subjId] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
-              const val = Number(cols[idx] || 0);
+              const val = Number(rawCell);
               if (!isNaN(val)) s.grades[ui.sem][subjId][field] = Math.max(0, Math.min(100, val));
             });
             updated++;
@@ -2939,7 +2942,7 @@
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="downloadSantriTemplate()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-bold transition">📋 Template</button>
               <button type="button" onclick="exportSantriExcel()" class="bg-emerald-50 hover:bg-emerald-100 text-[#065f46] border border-emerald-300 px-2.5 py-1.5 rounded-lg text-xs font-bold transition">⬇ Excel</button>
-              <label title="Import Excel/CSV (otomatis mengenali template 28 kolom, 23 kolom Data Santri, EMIS, dan daftar sederhana)" class="bg-[#0b4a7a] hover:bg-[#08365b] text-white px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition">
+              <label title="Import Excel/CSV (otomatis mengenali template 28 kolom, 23 kolom Data Santri, EMIS, dan daftar sederhana — upload ulang otomatis memperbarui data lama tanpa menimpa kolom yang kosong)" class="bg-[#0b4a7a] hover:bg-[#08365b] text-white px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition">
                 ⬆ Import<input type="file" accept=".xlsx,.xls,.csv" onchange="uploadSantriExcel(event)" class="hidden" />
               </label>
               <button type="button" onclick="openNewStudentForm()" class="bg-[#065f46] hover:bg-[#064e3b] text-white px-3.5 py-1.5 rounded-lg text-xs font-extrabold shadow-sm transition">+ Tambah Santri</button>
@@ -3726,6 +3729,7 @@
                 <div class="bg-sky-50 border border-sky-200 rounded-xl py-2.5 px-2">
                   <div class="text-lg font-black text-[#0b4a7a]">${summary.updated}</div>
                   <div class="text-[10.5px] font-bold text-slate-600">Diperbarui</div>
+                  ${summary.updated > 0 && summary.changedCount !== undefined ? `<div class="text-[9.5px] text-sky-700 font-semibold mt-0.5">${summary.changedCount} berubah · ${summary.updated - summary.changedCount} sama</div>` : ''}
                 </div>
                 <div class="bg-slate-100 border border-slate-200 rounded-xl py-2.5 px-2">
                   <div class="text-lg font-black text-slate-600">${summary.skippedEmpty}</div>
@@ -3781,12 +3785,14 @@
           const t = getTexts();
           let added = 0;
           let updated = 0;
+          let changedCount = 0;
           let autoNisCount = 0;
           let skippedEmpty = 0;
           const mergedInFile = [];
-          const seenNis = new Set(state.students.map((s) => String(s.nis || '').trim()).filter(Boolean));
+          const seenNis = new Set(state.students.map((s) => cleanIdNumber(s.nis)).filter(Boolean));
           const createdKeysThisRun = new Set();
           let autoSeq = 1;
+          const normKeyName = (v) => cleanExcelText(v).toLowerCase().replace(/\s+/g, ' ').trim();
 
           const genAutoNis = (kelas) => {
             let candidate;
@@ -3876,11 +3882,13 @@
             const statusWaliClean = cleanExcelText(rawStatusWali);
             const keputusanClean = cleanExcelText(rawKeputusan);
 
-            let ttlFinal = '';
             const tpClean = cleanExcelText(rawTempat);
             const tgClean = normalizeExcelDateId(rawTglLahir);
-            if (tpClean || tgClean) {
-              ttlFinal = combineTTL(tpClean === '-' ? '' : tpClean, tgClean);
+            const tpFinal = tpClean === '-' ? '' : tpClean;
+            const tgFinal = tgClean === '-' ? '' : tgClean;
+            let ttlFinal = '';
+            if (tpFinal || tgFinal) {
+              ttlFinal = combineTTL(tpFinal, tgFinal);
             } else if (rawTtl) {
               ttlFinal = normalizeCombinedTTLSantri(rawTtl);
             }
@@ -3893,36 +3901,83 @@
             const statusIbuNorm = normalizeStatusOrtuSantri(rawStatusIbu);
             const tglMasukNorm = normalizeExcelDateId(rawTglMasuk);
 
-            let nis = cleanIdNumber(rawNis);
-            const normNama = nama.toLowerCase();
-            const matchKey = nis ? `nis:${nis}` : `nk:${normNama}|${kelas}`;
+            const nisIn = cleanIdNumber(rawNis);
+            const nisnIn = cleanIdNumber(rawNisn);
+            const nikIn = cleanIdNumber(rawNik);
+            const noKkIn = cleanIdNumber(rawNoKk);
+            const hpIn = cleanPhoneNumber(rawHp);
+            const normNama = normKeyName(nama);
+            const kelasTarget = kelasRaw ? kelas : '';
 
+            // Pencocokan berlapis: NIS -> NIK -> NISN -> Nama (+ Kelas / Tgl Lahir / Nama Ayah / Nama Ibu)
             let existingIdx = -1;
-            if (nis) {
-              existingIdx = state.students.findIndex((s) => String(s.nis || '').trim() === nis);
-            } else {
-              existingIdx = state.students.findIndex(
-                (s) => String(s.nama || '').trim().toLowerCase() === normNama && String(s.kelas || '') === kelas
-              );
-              if (existingIdx >= 0) {
-                nis = state.students[existingIdx].nis;
-              } else {
-                nis = genAutoNis(kelas);
+            if (nisIn) {
+              existingIdx = state.students.findIndex((s) => cleanIdNumber(s.nis) === nisIn);
+            }
+            if (existingIdx < 0 && nikIn && nikIn.length >= 6) {
+              existingIdx = state.students.findIndex((s) => cleanIdNumber(s.nik) === nikIn);
+            }
+            if (existingIdx < 0 && nisnIn && nisnIn.length >= 5) {
+              existingIdx = state.students.findIndex((s) => cleanIdNumber(s.nisn) === nisnIn);
+            }
+            if (existingIdx < 0) {
+              const nameMatches = [];
+              state.students.forEach((s, idx) => {
+                if (normKeyName(s.nama) === normNama) nameMatches.push(idx);
+              });
+              if (nameMatches.length === 1) {
+                existingIdx = nameMatches[0];
+              } else if (nameMatches.length > 1) {
+                const byKelas = kelasTarget
+                  ? nameMatches.filter((idx) => String(state.students[idx].kelas || '') === kelasTarget)
+                  : nameMatches;
+                const pool = byKelas.length ? byKelas : nameMatches;
+                const byTgl = tgFinal
+                  ? pool.filter((idx) => normalizeExcelDateId(splitTTL(state.students[idx].ttl || '').tgl).toLowerCase() === tgFinal.toLowerCase())
+                  : [];
+                if (byTgl.length === 1) {
+                  existingIdx = byTgl[0];
+                } else if (byKelas.length === 1) {
+                  existingIdx = byKelas[0];
+                } else if (ayahFinal) {
+                  const byAyah = pool.filter((idx) => normKeyName(state.students[idx].ortu) === normKeyName(ayahFinal));
+                  if (byAyah.length === 1) existingIdx = byAyah[0];
+                }
+                if (existingIdx < 0 && ibuFinal) {
+                  const byIbu = pool.filter((idx) => normKeyName(state.students[idx].namaIbu) === normKeyName(ibuFinal));
+                  if (byIbu.length === 1) existingIdx = byIbu[0];
+                }
               }
+            }
+
+            let nis = nisIn;
+            if (existingIdx >= 0) {
+              const prevNis = cleanIdNumber(state.students[existingIdx].nis);
+              // Jika Excel membawa NIS asli, perbarui NIS lama (termasuk TMP-...); jika Excel kosong, pertahankan NIS lama
+              nis = nisIn || prevNis || genAutoNis(kelasTarget || state.students[existingIdx].kelas || kelas);
+            } else if (!nis) {
+              nis = genAutoNis(kelas);
+            }
+
+            // Gabungkan TTL secara parsial agar tempat atau tanggal lahir lama tidak hilang
+            let mergedTtlPatch = ttlFinal;
+            if (existingIdx >= 0 && (tpFinal || tgFinal)) {
+              const prevTp = splitTTL(state.students[existingIdx].ttl || '');
+              mergedTtlPatch = combineTTL(tpFinal || prevTp.tempat, tgFinal || prevTp.tgl);
             }
 
             const defaultKeputusan = kelas === '4'
               ? resolveText(t.kelulusanFormat)
               : resolveText(t.kenaikanFormat, { KELAS_BERIKUT: Number(kelas) + 1 });
 
-            // Nilai non-kosong dari file Excel (tidak menimpa data lama jika sel kosong)
+            // Nilai non-kosong dari file Excel (kolom kosong tidak menimpa data lama)
             const patch = {
-              nis,
-              nama,
+              ...(nis ? { nis } : {}),
+              ...(nama ? { nama } : {}),
               ...(kelasRaw ? { kelas } : {}),
               ...(jkNorm ? { jk: jkNorm } : {}),
               ...(agamaNorm ? { agama: agamaNorm } : {}),
-              ...(ttlFinal ? { ttl: ttlFinal } : {}),
+              ...(mergedTtlPatch ? { ttl: mergedTtlPatch } : {}),
               ...(anakKeClean && anakKeClean !== '-' ? { anakKe: anakKeClean } : {}),
               ...(statusKelNorm ? { statusKeluarga: statusKelNorm } : {}),
               ...(ayahFinal ? { ortu: ayahFinal } : {}),
@@ -3933,13 +3988,13 @@
               ...(pekIbuClean && pekIbuClean !== '-' ? { pekerjaanIbu: pekIbuClean } : {}),
               ...(statusWaliClean && statusWaliClean !== '-' ? { statusWali: statusWaliClean } : {}),
               ...(waliVal ? { namaWali: waliVal } : {}),
-              ...(cleanPhoneNumber(rawHp) ? { noHp: cleanPhoneNumber(rawHp) } : {}),
+              ...(hpIn ? { noHp: hpIn } : {}),
               ...(penghasilanClean && penghasilanClean !== '-' ? { penghasilanOrtu: penghasilanClean } : {}),
               ...(alamatClean && alamatClean !== '-' ? { alamatOrtu: alamatClean } : {}),
-              ...(cleanIdNumber(rawNisn) ? { nisn: cleanIdNumber(rawNisn) } : {}),
+              ...(nisnIn ? { nisn: nisnIn } : {}),
               ...(kwnNorm ? { kewarganegaraan: kwnNorm } : {}),
-              ...(cleanIdNumber(rawNik) ? { nik: cleanIdNumber(rawNik) } : {}),
-              ...(cleanIdNumber(rawNoKk) ? { noKk: cleanIdNumber(rawNoKk) } : {}),
+              ...(nikIn ? { nik: nikIn } : {}),
+              ...(noKkIn ? { noKk: noKkIn } : {}),
               ...(tglMasukNorm ? { tglMasuk: tglMasukNorm } : {}),
               ...(asalClean && asalClean !== '-' ? { asalSekolah: asalClean } : {}),
               ...(keputusanClean && keputusanClean !== '-' ? { keputusan: keputusanClean } : {}),
@@ -3947,19 +4002,24 @@
 
             if (existingIdx >= 0) {
               const prev = state.students[existingIdx];
+              const rowChanged = Object.keys(patch).some((k) => String(prev[k] ?? '') !== String(patch[k] ?? ''));
               const merged = { ...prev, ...patch, foto: prev.foto || '' };
-              if (!merged.namaWali) merged.namaWali = merged.ortu || merged.namaIbu || '';
+              if (!merged.namaWali || merged.namaWali === '-') merged.namaWali = merged.ortu || merged.namaIbu || '';
               if (!merged.statusWali) merged.statusWali = merged.ortu ? 'Sama dengan Ayah Kandung' : (merged.namaIbu ? 'Sama dengan Ibu Kandung' : 'Lainnya');
+              if (nisIn && cleanIdNumber(prev.nis) !== nisIn) seenNis.add(nisIn);
               state.students[existingIdx] = merged;
               updated++;
-              if (createdKeysThisRun.has(matchKey)) {
-                mergedInFile.push(`${nama} (Kls ${kelas})`);
+              if (rowChanged) changedCount++;
+              const recKey = `id:${prev.id}`;
+              if (createdKeysThisRun.has(recKey)) {
+                mergedInFile.push(`${nama} (Kls ${kelasTarget || prev.kelas || kelas})`);
               }
             } else {
+              const newId = 's-' + Date.now() + '-' + i;
               const infaq = {};
               BULAN_INFAQ.forEach((b) => { infaq[b] = false; });
               state.students.push({
-                id: 's-' + Date.now() + '-' + i,
+                id: newId,
                 nis,
                 nama,
                 kelas,
@@ -3976,13 +4036,13 @@
                 pekerjaanIbu: (pekIbuClean && pekIbuClean !== '-') ? pekIbuClean : '',
                 statusWali: (statusWaliClean && statusWaliClean !== '-') ? statusWaliClean : (ayahFinal ? 'Sama dengan Ayah Kandung' : (ibuFinal ? 'Sama dengan Ibu Kandung' : 'Lainnya')),
                 namaWali: waliVal || ayahFinal || ibuFinal,
-                noHp: cleanPhoneNumber(rawHp),
+                noHp: hpIn,
                 penghasilanOrtu: (penghasilanClean && penghasilanClean !== '-') ? penghasilanClean : '',
                 alamatOrtu: (alamatClean && alamatClean !== '-') ? alamatClean : '',
-                nisn: cleanIdNumber(rawNisn),
+                nisn: nisnIn,
                 kewarganegaraan: kwnNorm || 'WNI',
-                nik: cleanIdNumber(rawNik),
-                noKk: cleanIdNumber(rawNoKk),
+                nik: nikIn,
+                noKk: noKkIn,
                 tglMasuk: tglMasukNorm || '',
                 asalSekolah: (asalClean && asalClean !== '-') ? asalClean : '-',
                 keputusan: (keputusanClean && keputusanClean !== '-') ? keputusanClean : defaultKeputusan,
@@ -4000,7 +4060,7 @@
                 infaq,
               });
               seenNis.add(nis);
-              createdKeysThisRun.add(matchKey);
+              createdKeysThisRun.add(`id:${newId}`);
               added++;
             }
           }
@@ -4010,7 +4070,7 @@
             : [];
           const infoAuto = autoNisCount ? ` (${autoNisCount} NIS sementara)` : '';
           saveState();
-          showToast(`Import selesai: ${added} baru, ${updated} diperbarui${infoAuto}`, 5500);
+          showToast(`Import selesai: ${added} baru, ${updated} diperbarui (${changedCount} berubah)${infoAuto}`, 5500);
           render();
           openImportSummaryModal({
             fileName: file.name || 'Excel',
@@ -4018,6 +4078,7 @@
             headerRowNum: useHeaderMap ? det.rowIdx + 1 : 0,
             added,
             updated,
+            changedCount,
             skippedEmpty,
             autoNisCount,
             mappedFields,
