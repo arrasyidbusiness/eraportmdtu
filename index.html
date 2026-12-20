@@ -26,6 +26,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS with Styling (Excel .xlsx) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <!-- ExcelJS (Export & Template Excel berformat: warna, freeze panes, dropdown, margin penjilidan) -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <!-- Supabase JS Client (Cloud Database) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Google Fonts: Inter & Amiri (untuk tipografi Arab yang tajam) -->
@@ -48,13 +50,13 @@
       line-height: 1.45;
     }
 
-    /* Ukuran kertas A4 untuk preview & cetak */
+    /* Ukuran kertas A4 untuk preview & cetak (margin kiri 24mm untuk penjilidan) */
     .a4-paper {
       width: 210mm;
       min-height: 297mm;
       background: #ffffff;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
-      padding: 10mm 11mm;
+      padding: 10mm 10mm 10mm 24mm;
       margin: 0 auto;
       box-sizing: border-box;
       position: relative;
@@ -78,13 +80,13 @@
       box-sizing: border-box;
     }
 
-    /* Ukuran kertas F4 (Folio) untuk Surat Undangan & SK Yayasan */
+    /* Ukuran kertas F4 (Folio) untuk Surat Undangan & SK Yayasan (margin kiri 25mm untuk penjilidan) */
     .f4-paper {
       width: 215mm;
       min-height: 330mm;
       background: #ffffff;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
-      padding: 14mm 18mm;
+      padding: 14mm 14mm 14mm 25mm;
       margin: 0 auto;
       box-sizing: border-box;
       position: relative;
@@ -151,8 +153,8 @@
       }
     }
 
-    /* Aturan cetak PDF */
-    @page { size: A4 portrait; margin: 6mm; }
+    /* Aturan cetak PDF (total margin kiri 24mm untuk A4, 25mm untuk F4 guna penjilidan) */
+    @page { size: A4 portrait; margin: 6mm 6mm 6mm 14mm; }
     @media print {
       html, body {
         background: #ffffff !important;
@@ -164,13 +166,20 @@
       .no-print { display: none !important; }
       #main-content { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
       .print-zone { overflow: visible !important; padding: 0 !important; margin: 0 !important; }
-      .a4-paper,
+      .a4-paper {
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        width: 100% !important;
+        min-height: auto !important;
+        padding: 3mm 4mm 3mm 10mm !important; /* 14mm + 10mm = 24mm margin kiri */
+        page-break-inside: avoid;
+      }
       .f4-paper {
         box-shadow: none !important;
         margin: 0 auto !important;
         width: 100% !important;
         min-height: auto !important;
-        padding: 3mm 4mm !important;
+        padding: 4mm 8mm 4mm 11mm !important; /* 14mm + 11mm = 25mm margin kiri */
         page-break-inside: avoid;
       }
       .a4-full-page {
@@ -1498,7 +1507,22 @@
       saveState('Nilai tersimpan');
     }
 
-    function downloadNilaiTemplate() {
+    async function triggerExcelJsDownload(wb, filename) {
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function downloadNilaiTemplate() {
       const list = getVisibleStudents();
       const isAuto = ui.gradeMode === 'auto';
       const headers = ['NIS', 'Nama'];
@@ -1506,21 +1530,87 @@
         if (isAuto) headers.push(`${sub.id}_tugas`, `${sub.id}_harian`, `${sub.id}_uts`, `${sub.id}_uas`);
         else headers.push(`${sub.id}_direct`);
       });
-      const aoa = [headers];
-      list.forEach((s) => {
-        const cols = [s.nis, s.nama || ''];
+      const rows = list.map((s) => {
+        const cols = [String(s.nis || ''), s.nama || ''];
         SUBJECTS.forEach((sub) => {
           const g = s.grades?.[ui.sem]?.[sub.id] || { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
           if (isAuto) cols.push(g.tugas ?? 0, g.harian ?? 0, g.uts ?? 0, g.uas ?? 0);
           else cols.push(g.direct ?? calcFinalScore(s, ui.sem, sub.id));
         });
-        aoa.push(cols);
+        return cols;
       });
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Nilai');
-      XLSX.writeFile(wb, `template-nilai-sem${ui.sem}-${ui.gradeMode}.xlsx`);
-      showToast('Template Excel nilai berhasil diunduh');
+      const filename = `template-nilai-sem${ui.sem}-${ui.gradeMode}.xlsx`;
+
+      const fallbackSheetJs = () => {
+        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Nilai');
+        XLSX.writeFile(wb, filename);
+        showToast('Template Excel nilai diunduh (mode standar/offline)');
+      };
+
+      if (typeof ExcelJS === 'undefined') {
+        fallbackSheetJs();
+        return;
+      }
+
+      try {
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet('Nilai', {
+          views: [{ state: 'frozen', xSplit: 2, ySplit: 1, topLeftCell: 'C2', showGridLines: true }],
+          pageSetup: {
+            paperSize: 9,
+            orientation: 'landscape',
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0,
+            printTitlesRow: '1:1',
+            margins: { left: 1.0, right: 0.4, top: 0.5, bottom: 0.5, header: 0.25, footer: 0.25 }
+          }
+        });
+
+        const thin = { style: 'thin', color: { argb: 'FFCBD5E1' } };
+        const borderData = { top: thin, left: thin, bottom: thin, right: thin };
+        const borderHeader = { top: thin, left: thin, right: thin, bottom: { style: 'medium', color: { argb: 'FF022C22' } } };
+
+        const hRow = ws.addRow(headers);
+        hRow.height = 30;
+        headers.forEach((_, i) => {
+          const colIdx = i + 1;
+          const c = hRow.getCell(colIdx);
+          c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          c.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: colIdx <= 2 ? 'FF065F46' : (colIdx % 2 === 0 ? 'FF0B4A7A' : 'FF047857') }
+          };
+          c.alignment = { horizontal: 'center', vertical: 'center', wrapText: true };
+          c.border = borderHeader;
+          ws.getColumn(colIdx).width = colIdx === 1 ? 16 : (colIdx === 2 ? 28 : 14);
+        });
+
+        rows.forEach((rVals, rIdx) => {
+          const row = ws.addRow(rVals);
+          row.height = 20;
+          const bg = rIdx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+          rVals.forEach((_, i) => {
+            const colIdx = i + 1;
+            const c = row.getCell(colIdx);
+            c.font = { name: 'Calibri', size: 10, bold: colIdx === 2, color: { argb: 'FF1E293B' } };
+            c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+            c.border = borderData;
+            c.alignment = { horizontal: colIdx === 2 ? 'left' : 'center', vertical: 'center' };
+            if (colIdx === 1) c.numFmt = '@';
+          });
+        });
+
+        ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, rows.length + 1), column: headers.length } };
+        await triggerExcelJsDownload(wb, filename);
+        showToast('Template Excel nilai berformat berhasil diunduh');
+      } catch (err) {
+        console.error('ExcelJS downloadNilaiTemplate error:', err);
+        fallbackSheetJs();
+      }
     }
 
     function uploadNilaiTemplate(e) {
@@ -3282,25 +3372,226 @@
       ];
     }
 
-    function downloadSantriTemplate() {
+    async function exportSantriWorkbookExcelJS({ sheetName, headers, rows, filename, isTemplate = false }) {
+      const fallbackSheetJs = () => {
+        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+        XLSX.writeFile(wb, filename);
+        showToast(isTemplate ? 'Template santri diunduh (mode standar/offline)' : 'Data santri diekspor (mode standar/offline)');
+      };
+
+      if (typeof ExcelJS === 'undefined') {
+        fallbackSheetJs();
+        return;
+      }
+
+      try {
+        const widths28 = [
+          6, 19, 15, 15, 21, 21, 30, 17, 20, 14, 16, 13, 10, 22,
+          15, 19, 20, 17, 25, 16, 20, 25, 16, 20, 25, 25, 26, 38
+        ];
+        const textCols = new Set([2, 3, 4, 5, 6, 18]);
+        const intCols = new Set([1, 13]);
+        const centerCols = new Set([1, 10, 11, 12, 13, 15]);
+        const thin = { style: 'thin', color: { argb: 'FFCBD5E1' } };
+        const borderData = { top: thin, left: thin, bottom: thin, right: thin };
+        const borderHeader = { top: thin, left: thin, right: thin, bottom: { style: 'medium', color: { argb: 'FF022C22' } } };
+
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet(sheetName, {
+          views: [{ state: 'frozen', xSplit: 7, ySplit: 1, topLeftCell: 'H2', showGridLines: true }],
+          pageSetup: {
+            paperSize: 9,
+            orientation: 'landscape',
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0,
+            printTitlesRow: '1:1',
+            margins: { left: 1.0, right: 0.4, top: 0.5, bottom: 0.5, header: 0.25, footer: 0.25 }
+          }
+        });
+
+        const hRow = ws.addRow(headers);
+        hRow.height = 36;
+        headers.forEach((_, i) => {
+          const colIdx = i + 1;
+          const color = colIdx <= 6 ? 'FF065F46' : (colIdx <= 14 ? 'FF047857' : (colIdx <= 18 ? 'FF0B4A7A' : 'FF334155'));
+          const c = hRow.getCell(colIdx);
+          c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: color } };
+          c.alignment = { horizontal: 'center', vertical: 'center', wrapText: true };
+          c.border = borderHeader;
+          ws.getColumn(colIdx).width = widths28[i] || 18;
+        });
+
+        rows.forEach((vals, rIdx) => {
+          const prepared = vals.map((v, i) => {
+            const colIdx = i + 1;
+            if (textCols.has(colIdx)) return String(v ?? '');
+            if (intCols.has(colIdx) && v !== '' && v !== null && v !== undefined && /^\d+$/.test(String(v).trim())) {
+              return Number(v);
+            }
+            return v ?? '';
+          });
+          const row = ws.addRow(prepared);
+          row.height = 22;
+          const isSample = isTemplate && rIdx === 0;
+          const bg = isSample ? 'FFECFDF5' : (rIdx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF');
+          prepared.forEach((val, i) => {
+            const colIdx = i + 1;
+            const c = row.getCell(colIdx);
+            c.font = {
+              name: 'Calibri',
+              size: 10,
+              italic: isSample,
+              bold: !isTemplate && colIdx === 7,
+              color: { argb: isSample ? 'FF065F46' : 'FF1E293B' }
+            };
+            c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+            c.border = borderData;
+            c.alignment = { horizontal: centerCols.has(colIdx) ? 'center' : 'left', vertical: 'center', wrapText: colIdx === 28 };
+            if (textCols.has(colIdx)) c.numFmt = '@';
+            else if (intCols.has(colIdx) && val !== '') c.numFmt = '0';
+          });
+        });
+
+        const extraRows = isTemplate ? 150 : 50;
+        const startBlank = rows.length + 2;
+        const endBlank = Math.max(startBlank + extraRows - 1, isTemplate ? 151 : startBlank + extraRows - 1);
+        for (let r = startBlank; r <= endBlank; r++) {
+          const row = ws.getRow(r);
+          row.height = 21;
+          const bg = (r - 2) % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+          for (let colIdx = 1; colIdx <= 28; colIdx++) {
+            const c = row.getCell(colIdx);
+            c.font = { name: 'Calibri', size: 10, color: { argb: 'FF1E293B' } };
+            c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+            c.border = borderData;
+            c.alignment = { horizontal: centerCols.has(colIdx) ? 'center' : 'left', vertical: 'center', wrapText: colIdx === 28 };
+            if (textCols.has(colIdx)) c.numFmt = '@';
+            else if (intCols.has(colIdx)) c.numFmt = '0';
+          }
+        }
+
+        const dropdowns = [
+          ['J', '"L,P"', 'Jenis Kelamin', 'Pilih L (Laki-laki) atau P (Perempuan)'],
+          ['K', '"WNI,WNA"', 'Kewarganegaraan', 'Pilih WNI atau WNA'],
+          ['L', '"Islam,Kristen,Katolik,Hindu,Buddha,Konghucu"', 'Agama', 'Pilih salah satu agama'],
+          ['N', '"Anak Kandung,Anak Tiri,Anak Angkat"', 'Status Dalam Keluarga', 'Pilih status anak dalam keluarga'],
+          ['O', '"1,2,3,4"', 'Tingkat / Kelas', 'Pilih kelas 1 sampai 4'],
+          ['T', '"Masih Hidup,Meninggal Dunia,Tidak Diketahui"', 'Status Ayah', 'Pilih status ayah kandung'],
+          ['W', '"Masih Hidup,Meninggal Dunia,Tidak Diketahui"', 'Status Ibu', 'Pilih status ibu kandung'],
+          ['Y', '"Sama dengan Ayah Kandung,Sama dengan Ibu Kandung,Lainnya"', 'Status Wali', 'Pilih hubungan wali santri']
+        ];
+        dropdowns.forEach(([col, formula, title, prompt]) => {
+          ws.dataValidations.add(`${col}2:${col}${endBlank}`, {
+            type: 'list',
+            allowBlank: true,
+            formulae: [formula],
+            showInputMessage: true,
+            promptTitle: title,
+            prompt,
+            showErrorMessage: true,
+            errorTitle: 'Nilai Tidak Valid',
+            error: `Silakan pilih dari daftar dropdown untuk kolom ${title}.`,
+            errorStyle: 'information'
+          });
+        });
+
+        ws.autoFilter = {
+          from: { row: 1, column: 1 },
+          to: { row: isTemplate ? endBlank : Math.max(1, rows.length + 1), column: 28 }
+        };
+
+        if (isTemplate) {
+          const wg = wb.addWorksheet('Petunjuk_Pengisian', {
+            views: [{ state: 'frozen', ySplit: 3, showGridLines: true }],
+            pageSetup: {
+              paperSize: 9,
+              orientation: 'landscape',
+              fitToPage: true,
+              fitToWidth: 1,
+              fitToHeight: 0,
+              margins: { left: 1.0, right: 0.4, top: 0.5, bottom: 0.5, header: 0.25, footer: 0.25 }
+            }
+          });
+          wg.mergeCells('A1:D1');
+          const t1 = wg.getCell('A1');
+          t1.value = 'PETUNJUK PENGISIAN TEMPLATE DATA SANTRI (28 KOLOM)';
+          t1.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+          t1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF065F46' } };
+          t1.alignment = { horizontal: 'left', vertical: 'center', indent: 1 };
+          wg.getRow(1).height = 28;
+
+          wg.mergeCells('A2:D2');
+          const t2 = wg.getCell('A2');
+          t2.value = 'Kompatibel penuh dengan tombol Import Excel pada aplikasi e-Raport';
+          t2.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF064E3B' } };
+          t2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFECFDF5' } };
+          t2.alignment = { horizontal: 'left', vertical: 'center', indent: 1 };
+          wg.getRow(2).height = 20;
+
+          [8, 28, 20, 56].forEach((w, idx) => { wg.getColumn(idx + 1).width = w; });
+          const gh = wg.addRow(['No', 'Bagian', 'Status', 'Penjelasan']);
+          gh.height = 24;
+          gh.eachCell((c) => {
+            c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+            c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B4A7A' } };
+            c.alignment = { horizontal: 'center', vertical: 'center' };
+            c.border = borderHeader;
+          });
+          const guideRows = [
+            [1, 'Baris 2 (Contoh)', 'Wajib', 'Hapus atau timpa baris 2 ("Contoh Nama Santri") pada sheet Template_Santri sebelum di-import agar tidak ikut masuk.'],
+            [2, 'Judul Kolom Baris 1', 'Wajib', 'Jangan mengubah urutan atau nama 28 kolom pada baris 1.'],
+            [3, 'Kolom ID & No HP', 'Format Teks (@)', 'Kolom NSDT, NIS, NISN, NIK, No KK, dan No HP diformat Teks (@) agar nol di depan dan 16 digit tidak rusak.'],
+            [4, 'Format Tanggal', 'dd Bulan yyyy', 'Gunakan format bahasa Indonesia, contoh: 12 Maret 2019 atau 15 Juli 2026.'],
+            [5, 'Freeze Panes (H2)', 'Bisa Di-unfreeze', 'Baris 1 & kolom A–G dibekukan tanpa proteksi password. Untuk membuka: View → Freeze Panes → Unfreeze Panes.'],
+            [6, 'Margin Penjilidan', 'Otomatis', 'Margin kiri cetak diatur 1,0 inci (≈ 2,54 cm), orientasi Landscape, Fit to 1 page wide, judul baris 1 berulang.']
+          ];
+          guideRows.forEach((gr, idx) => {
+            const rr = wg.addRow(gr);
+            rr.height = 26;
+            const bg = idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+            gr.forEach((_, ci) => {
+              const c = rr.getCell(ci + 1);
+              c.font = { name: 'Calibri', size: 10, bold: ci < 2, color: { argb: 'FF1E293B' } };
+              c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+              c.alignment = { horizontal: ci === 0 || ci === 2 ? 'center' : 'left', vertical: 'center', wrapText: true };
+              c.border = borderData;
+            });
+          });
+        }
+
+        await triggerExcelJsDownload(wb, filename);
+        showToast(isTemplate ? 'Template Excel santri (28 kolom) berhasil diunduh' : 'Data santri berhasil diekspor ke Excel');
+      } catch (err) {
+        console.error('ExcelJS exportSantriWorkbookExcelJS error:', err);
+        fallbackSheetJs();
+      }
+    }
+
+    async function downloadSantriTemplate() {
       const m = state.madrasah;
       const headers = getSantriExcelHeaders();
       const sample = [
         1, m.nsdt, '262701099', '0123456789', '3209000000000001', '3209000000000002', 'Contoh Nama Santri',
         'Cirebon', '12 Maret 2019', 'L', 'WNI', 'Islam',
-        '1', 'Anak Kandung', '1', '15 Juli 2026',
+        1, 'Anak Kandung', '1', '15 Juli 2026',
         '-', '081234567890', 'Nama Ayah', 'Masih Hidup', 'Wiraswasta',
         'Nama Ibu', 'Masih Hidup', 'Ibu Rumah Tangga', 'Sama dengan Ayah Kandung', 'Nama Ayah',
         'Rp 1.000.000 - Rp 2.000.000', 'Bojong Wetan, Jamblang, Cirebon'
       ];
-      const ws = XLSX.utils.aoa_to_sheet([headers, sample]);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Template_Santri');
-      XLSX.writeFile(wb, 'template-data-santri-emis-28kolom.xlsx');
-      showToast('Template Excel santri (28 kolom) berhasil diunduh');
+      await exportSantriWorkbookExcelJS({
+        sheetName: 'Template_Santri',
+        headers,
+        rows: [sample],
+        filename: 'template-data-santri-emis-28kolom.xlsx',
+        isTemplate: true
+      });
     }
 
-    function exportSantriExcel() {
+    async function exportSantriExcel() {
       const m = state.madrasah;
       const list = getFilteredSantriList();
       const headers = getSantriExcelHeaders();
@@ -3315,11 +3606,13 @@
           s.penghasilanOrtu || '', s.alamatOrtu || ''
         ];
       });
-      const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Data_Santri');
-      XLSX.writeFile(wb, `data-santri-${m.nama.replace(/\s+/g, '_').toLowerCase()}.xlsx`);
-      showToast('Data santri berhasil diekspor ke Excel');
+      await exportSantriWorkbookExcelJS({
+        sheetName: 'Data_Santri',
+        headers,
+        rows,
+        filename: `data-santri-${m.nama.replace(/\s+/g, '_').toLowerCase()}.xlsx`,
+        isTemplate: false
+      });
     }
 
     // =========================================================================
