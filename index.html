@@ -10,8 +10,8 @@
   <meta property="og:url" content="https://arrasyidbusiness.github.io/eraportmdtu/" />
   <meta property="og:title" content="e-Raport MDTU AR-RASYID" />
   <meta property="og:description" content="Aplikasi Laporan Hasil Belajar Madrasah Diniyah Takmiliyah Ula (MDTU) AR-RASYID Bojong Wetan, Jamblang, Cirebon." />
-  <meta property="og:image" content="https://arrasyidbusiness.github.io/eraportmdtu/og-image.jpg?v=1" />
-  <meta property="og:image:secure_url" content="https://arrasyidbusiness.github.io/eraportmdtu/og-image.jpg?v=1" />
+  <meta property="og:image" content="https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&amp;screenshot=true&amp;meta=false&amp;embed=screenshot.url&amp;screenshot.type=jpeg&amp;screenshot.quality=80&amp;viewport.width=1200&amp;viewport.height=630&amp;viewport.deviceScaleFactor=1&amp;waitUntil=networkidle0&amp;waitForTimeout=3s" />
+  <meta property="og:image:secure_url" content="https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&amp;screenshot=true&amp;meta=false&amp;embed=screenshot.url&amp;screenshot.type=jpeg&amp;screenshot.quality=80&amp;viewport.width=1200&amp;viewport.height=630&amp;viewport.deviceScaleFactor=1&amp;waitUntil=networkidle0&amp;waitForTimeout=3s" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -20,7 +20,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="e-Raport MDTU AR-RASYID" />
   <meta name="twitter:description" content="Aplikasi Laporan Hasil Belajar Madrasah Diniyah Takmiliyah Ula (MDTU) AR-RASYID." />
-  <meta name="twitter:image" content="https://arrasyidbusiness.github.io/eraportmdtu/og-image.jpg?v=1" />
+  <meta name="twitter:image" content="https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&amp;screenshot=true&amp;meta=false&amp;embed=screenshot.url&amp;screenshot.type=jpeg&amp;screenshot.quality=80&amp;viewport.width=1200&amp;viewport.height=630&amp;viewport.deviceScaleFactor=1&amp;waitUntil=networkidle0&amp;waitForTimeout=3s" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1074,7 +1074,7 @@
                     </button>
 
                     <p class="text-center text-[11px] text-slate-600 pt-1.5 border-t border-slate-100">
-                      Ket: <strong class="text-[#065f46]">admin</strong> (PIN: <code>${escAttr(state.pins.admin)}</code>) atau guru: <strong class="text-[#065f46]">${escAttr(guruHint)}</strong>
+                      Ket: Login sebagai <strong class="text-[#065f46]">admin</strong> atau guru: <strong class="text-[#065f46]">${escAttr(guruHint)}</strong>
                     </p>
                   </form>
                 </div>
@@ -1444,7 +1444,7 @@
               <button type="button" onclick="ui.gradeMode='auto'; render();" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ${isAuto ? 'bg-[#0b4a7a] text-white' : 'text-slate-600'}">Otomatis (${w.tugas}/${w.harian}/${w.uts}/${w.uas})</button>
               <button type="button" onclick="ui.gradeMode='direct'; render();" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ${!isAuto ? 'bg-[#0b4a7a] text-white' : 'text-slate-600'}">Cepat (Nilai Jadi)</button>
             </div>
-            ${s ? `<div class="flex flex-wrap items-center gap-2"><select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold bg-sky-50 text-[#0b4a7a]">${list.map((st) => `<option value="${st.id}" ${st.id === s.id ? 'selected' : ''}>${escAttr(st.nama)} (Kls ${escAttr(st.kelas)})</option>`).join('')}</select><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Jml: <strong id="nilai-total-badge">${getTotalScore(s, ui.sem)}</strong></span><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Rank: <strong id="nilai-rank-badge">#${getRank(s, ui.sem)}</strong></span><button type="button" onclick="ui.mod='cetak'; render();" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Preview Raport →</button></div>` : ''}
+            ${s ? `<div class="flex flex-wrap items-center gap-2"><select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold bg-sky-50 text-[#0b4a7a]">${list.map((st) => `<option value="${st.id}" ${st.id === s.id ? 'selected' : ''}>${escAttr(st.nama)} (Kls ${escAttr(st.kelas)})</option>`).join('')}</select><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Jml: <strong id="nilai-total-badge">${getTotalScore(s, ui.sem)}</strong></span><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Rank: <strong id="nilai-rank-badge">#${getRank(s, ui.sem)}</strong></span><button type="button" onclick="confirmDeleteNilai('${s.id}','${ui.sem}')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Hapus Nilai</button><button type="button" onclick="ui.mod='cetak'; render();" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Preview Raport →</button></div>` : ''}
           </div>
           ${!s ? `<div class="bg-white rounded-2xl p-8 text-center text-slate-500 border">Belum ada data santri.</div>` : `
             <div class="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
@@ -1507,6 +1507,30 @@
       saveState('Nilai tersimpan');
     }
 
+    function confirmDeleteNilai(sid, sem) {
+      const s = state.students.find((x) => x.id === sid);
+      if (!s) return;
+      const semLabel = sem === '2' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
+      openConfirmModal(
+        'Hapus Nilai Santri',
+        `Yakin ingin menghapus seluruh nilai "${s.nama}" pada ${semLabel}? Semua nilai akan direset ke 0.`,
+        () => deleteNilai(sid, sem)
+      );
+    }
+
+    function deleteNilai(sid, sem) {
+      const s = state.students.find((x) => x.id === sid);
+      if (!s) return;
+      if (!s.grades) s.grades = {};
+      const emptyGrades = {};
+      SUBJECTS.forEach((sub) => {
+        emptyGrades[sub.id] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+      });
+      s.grades[sem] = emptyGrades;
+      saveState(`Nilai ${s.nama} (Semester ${sem}) dihapus`);
+      render();
+    }
+
     async function triggerExcelJsDownload(wb, filename) {
       const buffer = await wb.xlsx.writeBuffer();
       const blob = new Blob([buffer], {
@@ -1528,7 +1552,7 @@
       const headers = ['NIS', 'Nama'];
       SUBJECTS.forEach((sub) => {
         if (isAuto) headers.push(`${sub.id}_tugas`, `${sub.id}_harian`, `${sub.id}_uts`, `${sub.id}_uas`);
-        else headers.push(`${sub.id}_direct`);
+        else headers.push(sub.label);
       });
       const rows = list.map((s) => {
         const cols = [String(s.nis || ''), s.nama || ''];
@@ -1635,13 +1659,30 @@
             if (!s.grades[ui.sem]) s.grades[ui.sem] = makeGrades({});
             headers.forEach((h, idx) => {
               if (idx < 2) return;
-              const [subjId, field] = h.split('_');
-              if (!subjId || !field) return;
               const rawCell = cols[idx];
               if (rawCell === '' || rawCell === null || rawCell === undefined || String(rawCell).trim() === '-') return;
-              if (!s.grades[ui.sem][subjId]) s.grades[ui.sem][subjId] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
               const val = Number(rawCell);
-              if (!isNaN(val)) s.grades[ui.sem][subjId][field] = Math.max(0, Math.min(100, val));
+              if (isNaN(val)) return;
+              const clamped = Math.max(0, Math.min(100, val));
+              const hNorm = h.replace(/\s+/g, ' ').trim().toLowerCase();
+              const lastUs = h.lastIndexOf('_');
+              if (lastUs > 0) {
+                const subjId = h.slice(0, lastUs);
+                const field = h.slice(lastUs + 1).toLowerCase();
+                if (['tugas', 'harian', 'uts', 'uas', 'direct'].includes(field)) {
+                  const matchedById = SUBJECTS.find((sb) => sb.id === subjId);
+                  if (matchedById) {
+                    if (!s.grades[ui.sem][matchedById.id]) s.grades[ui.sem][matchedById.id] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+                    s.grades[ui.sem][matchedById.id][field] = clamped;
+                    return;
+                  }
+                }
+              }
+              const matchedByLabel = SUBJECTS.find((sb) => sb.label.replace(/\s+/g, ' ').trim().toLowerCase() === hNorm || sb.id.toLowerCase() === hNorm);
+              if (matchedByLabel) {
+                if (!s.grades[ui.sem][matchedByLabel.id]) s.grades[ui.sem][matchedByLabel.id] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+                s.grades[ui.sem][matchedByLabel.id].direct = clamped;
+              }
             });
             updated++;
           }
@@ -2538,6 +2579,77 @@
             </div>
           </div>
         `;
+      } else if (type === 'form_kosong_nilai') {
+        const cover = buildDocCoverA4({
+          judul: 'FORM KOSONG NILAI SANTRI',
+          subjudul: `${t.jenjangSingkat} ${m.nama}`,
+          primary: '#0f766e',
+          accent: '#b45309',
+          bgTint: '#f0fdfa',
+          simpleTapelOnly: true,
+        });
+        const rowsHtml = Array.from({ length: Math.max(40, list.length) }, (_, i) => {
+          const st = list[i];
+          if (!st) {
+            return `<tr><td class="text-center font-semibold">${i + 1}</td><td></td><td></td><td></td>${SUBJECTS.map(() => `<td>&nbsp;</td>`).join('')}<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>`;
+          }
+          return `<tr>
+            <td class="text-center font-semibold">${i + 1}</td>
+            <td class="text-center font-mono text-[7.5px]">${escAttr(st.nis)}</td>
+            <td class="px-1 whitespace-nowrap font-semibold text-[8px]">${escAttr(st.nama)}</td>
+            <td class="text-center text-[7.5px]">${escAttr(st.jk)}</td>
+            ${SUBJECTS.map(() => `<td>&nbsp;</td>`).join('')}
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+            <td>&nbsp;</td>
+          </tr>`;
+        }).join('');
+        previewHtml = `${cover}
+          <div class="a4-paper">
+            <div class="a4-full-page">
+              <div>
+                <div class="text-center mb-2">
+                  <div class="text-[12px] font-extrabold uppercase">FORM KOSONG NILAI SANTRI ${escAttr(t.jenjangSingkat)} ${escAttr(m.nama)}</div>
+                  <div class="text-[10px] font-bold">TAHUN PELAJARAN ${escAttr(m.tapel)}</div>
+                </div>
+                <div class="flex items-center justify-between text-[9px] font-bold mb-1.5">
+                  <div class="flex items-center gap-3">
+                    <span class="border border-black px-2 py-0.5 bg-slate-100">KELAS : ${escAttr(kelasLabel)}</span>
+                    <span>WALI KELAS : ${escAttr(wali.nama)}</span>
+                  </div>
+                  <span>Semester : ${isSem2 ? '2 (Genap)' : '1 (Ganjil)'}</span>
+                </div>
+                <table class="doc-table-compact">
+                  <thead>
+                    <tr style="background:#a9d08e; font-size:7px;">
+                      <th style="width:18px;">NO</th>
+                      <th style="width:52px;">NO INDUK<br>SANTRI</th>
+                      <th style="min-width:110px;">NAMA SANTRI</th>
+                      <th style="width:16px;">L/<br>P</th>
+                      ${SUBJECTS.map((sub) => `<th>${escAttr(sub.label.replace(/\s+/g, '<br>'))}</th>`).join('')}
+                      <th style="width:26px;">JML</th>
+                      <th style="width:26px;">RATA</th>
+                      <th style="width:24px;">RANK</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+              <div class="flex justify-between items-start px-6 pt-3 text-[10px]">
+                <div>
+                  <div>Mengetahui,</div>
+                  <div class="font-semibold mb-12">Kepala ${escAttr(t.jenjangSingkat)} ${escAttr(m.nama)}</div>
+                  <div class="font-bold underline">${escAttr(m.kepala)}</div>
+                </div>
+                <div class="text-left min-w-[160px]">
+                  <div>${escAttr(m.kabupaten)}, ${escAttr(isSem2 ? m.tglSem2 : m.tglSem1)}</div>
+                  <div class="font-semibold mb-12">Wali Kelas ${escAttr(kelasLabel)}</div>
+                  <div class="font-bold underline">${escAttr(wali.nama)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
       } else if (type === 'kartu_infaq') {
         const chunks = [];
         for (let i = 0; i < list.length; i += 4) chunks.push(list.slice(i, i + 4));
@@ -2810,6 +2922,7 @@
                 <option value="kartu_ujian" ${type === 'kartu_ujian' ? 'selected' : ''}>6. Kartu Ujian 8-up (A4)</option>
                 <option value="surat_undangan" ${type === 'surat_undangan' ? 'selected' : ''}>7. Surat Undangan + Daftar Hadir (F4)</option>
                 <option value="sk_yayasan" ${type === 'sk_yayasan' ? 'selected' : ''}>8. SK Yayasan (F4)</option>
+                <option value="form_kosong_nilai" ${type === 'form_kosong_nilai' ? 'selected' : ''}>9. Form Kosong Nilai + Cover (A4)</option>
               </select>
               ${type !== 'sk_yayasan' ? `
                 <select onchange="ui.kelasFilter=this.value; ui.selectedStudentId=null; ui.bukuIndukFullKelas=false; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
@@ -2820,7 +2933,7 @@
                   <option value="ALL" ${ui.kelasFilter === 'ALL' ? 'selected' : ''}>Semua Kelas</option>
                 </select>
               ` : ''}
-              ${['absensi', 'leger', 'kartu_ujian'].includes(type) ? `
+              ${['absensi', 'leger', 'kartu_ujian', 'form_kosong_nilai'].includes(type) ? `
                 <select onchange="ui.sem=this.value; render();" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
                   <option value="1" ${ui.sem === '1' ? 'selected' : ''}>Sem 1 (Ganjil)</option>
                   <option value="2" ${ui.sem === '2' ? 'selected' : ''}>Sem 2 (Genap)</option>
