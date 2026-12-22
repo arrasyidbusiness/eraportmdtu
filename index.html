@@ -408,13 +408,44 @@
     // =========================================================================
     // 2. DATA AWAL, NORMALISASI & STATE APLIKASI
     // =========================================================================
+    function isEmptyScoreVal(v) {
+      return v === '' || v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
+    }
+
+    function makeEmptyGradeEntry() {
+      return { tugas: '', harian: '', uts: '', uas: '', direct: '' };
+    }
+
     function makeGrades(scores = {}) {
       const g = {};
       SUBJECTS.forEach((s) => {
-        const base = scores[s.id] !== undefined ? Number(scores[s.id]) : 80;
-        g[s.id] = { tugas: base, harian: base, uts: base, uas: base, direct: base };
+        const raw = scores && Object.prototype.hasOwnProperty.call(scores, s.id) ? scores[s.id] : '';
+        const val = isEmptyScoreVal(raw) || isNaN(Number(raw)) ? '' : Number(raw);
+        g[s.id] = { tugas: val, harian: val, uts: val, uas: val, direct: val };
       });
       return g;
+    }
+
+    function normTapel(v) {
+      const s = String(v || '').trim();
+      const m = s.match(/\d{4}\/\d{4}/);
+      return m ? m[0] : s;
+    }
+
+    function getActiveTapel() {
+      const fromLabel = normTapel(ui?.activeSemesterLabel || '');
+      if (/\d{4}\/\d{4}/.test(fromLabel)) return fromLabel;
+      const fromMadrasah = normTapel(state?.madrasah?.tapel || '');
+      return fromMadrasah || '2026/2027';
+    }
+
+    function getStudentTapel(s) {
+      return normTapel(s?.tapel || '');
+    }
+
+    function getStudentsByActiveTapel() {
+      const active = getActiveTapel();
+      return (state.students || []).filter((s) => getStudentTapel(s) === active);
     }
 
     function createInitialState() {
@@ -436,8 +467,9 @@
         statusWali: 'Sama dengan Ayah Kandung', namaWali: ortu || '-',
         penghasilanOrtu: 'Rp 1.000.000 - Rp 2.000.000',
         alamatOrtu: 'Bojong Wetan, Jamblang, Cirebon',
+        tapel: '2026/2027',
         foto: '',
-        grades: { '1': makeGrades(s1Scores), '2': makeGrades({}) },
+        grades: { '1': makeGrades({}), '2': makeGrades({}) },
         kepribadian: {
           '1': { kelakuan: 'A', kerajinan: 'A', kerapihan: 'B' },
           '2': { kelakuan: 'A', kerajinan: 'A', kerapihan: 'A' },
@@ -512,6 +544,15 @@
       obj.kkm = obj.kkm && typeof obj.kkm === 'object' ? obj.kkm : base.kkm;
       if (!Array.isArray(obj.teachers)) obj.teachers = base.teachers;
       if (!Array.isArray(obj.students)) obj.students = base.students;
+      const defaultTapel = normTapel(obj.madrasah.tapel || '2026/2027') || '2026/2027';
+      obj.madrasah.tapel = defaultTapel;
+      obj.students = obj.students.map((st) => ({
+        ...st,
+        tapel: normTapel(st?.tapel || '') || defaultTapel,
+        grades: st?.grades && typeof st.grades === 'object'
+          ? st.grades
+          : { '1': makeGrades({}), '2': makeGrades({}) },
+      }));
       if (Array.isArray(obj.subjects) && obj.subjects.length) {
         SUBJECTS.splice(0, SUBJECTS.length, ...obj.subjects);
       } else {
@@ -595,6 +636,13 @@
     let _sbTimer = null;
     let cloudStatus = 'connecting';
     let cloudLastSync = '';
+    let realtimeChannel = null;
+    let realtimeSubscribed = false;
+    let _isLocalSaving = false;
+    let _lastLocalWriteIso = '';
+    let _lastRemoteUpdatedAt = '';
+    let _pendingRemote = null;
+    let _pollTimer = null;
 
     try {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
@@ -609,9 +657,10 @@
     function updateCloudBadge() {
       const el = document.getElementById('sb-status-badge');
       if (!el) return;
+      const liveTxt = realtimeSubscribed ? 'Cloud Live' : 'Cloud Terhubung';
       const map = {
         connecting: { dot: 'bg-amber-500 animate-pulse', text: 'Menghubungkan Cloud...', cls: 'bg-amber-50 text-amber-700 border-amber-300' },
-        connected:  { dot: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]', text: cloudLastSync ? `Cloud Terhubung (${cloudLastSync})` : 'Cloud Terhubung', cls: 'bg-emerald-100 text-emerald-700 border-emerald-400 shadow-sm' },
+        connected:  { dot: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]', text: cloudLastSync ? `${liveTxt} (${cloudLastSync})` : liveTxt, cls: 'bg-emerald-100 text-emerald-700 border-emerald-400 shadow-sm' },
         syncing:    { dot: 'bg-sky-500 animate-pulse', text: 'Menyimpan ke Cloud...', cls: 'bg-sky-50 text-sky-700 border-sky-300' },
         error:      { dot: 'bg-rose-500', text: 'Mode Lokal (Offline)', cls: 'bg-rose-50 text-rose-700 border-rose-300' },
       };
@@ -620,17 +669,73 @@
       el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${st.dot}"></span><span class="truncate">${st.text}</span>`;
     }
 
+    function applyRemoteState(remoteData, updatedAt = '', manual = false, sourceLabel = 'Cloud') {
+      if (!remoteData || !remoteData.madrasah) return;
+      if (!manual && updatedAt && updatedAt === _lastLocalWriteIso) return;
+      if (updatedAt) _lastRemoteUpdatedAt = updatedAt;
+
+      if (!manual && (_isLocalSaving || _sbTimer || isUserBusy())) {
+        _pendingRemote = { data: remoteData, updatedAt, sourceLabel };
+        cloudStatus = 'connected';
+        updateCloudBadge();
+        showToast(`Pembaruan ${sourceLabel} menunggu Anda selesai mengetik`);
+        return;
+      }
+
+      const prevSemLabel = ui.activeSemesterLabel;
+      const prevSem = ui.sem;
+      state = normalizeState(remoteData);
+      ui.skYayasan.ahu = state.madrasah.ahuYayasan !== undefined && state.madrasah.ahuYayasan !== null
+        ? state.madrasah.ahuYayasan
+        : DEFAULT_AHU_YAYASAN;
+
+      if (state.semesters.includes(prevSemLabel)) {
+        ui.activeSemesterLabel = prevSemLabel;
+        ui.sem = prevSem;
+      } else {
+        ui.activeSemesterLabel = state.semesters[0];
+        ui.sem = ui.activeSemesterLabel.toLowerCase().includes('genap') ? '2' : '1';
+      }
+      if (!state.semesters.includes(loginUi.semester)) {
+        loginUi.semester = state.semesters[0];
+      }
+
+      const savedLocally = safeSaveLocal(state);
+      cloudStatus = 'connected';
+      cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      _pendingRemote = null;
+      render();
+      if (manual) {
+        showToast(savedLocally ? 'Terhubung ke Supabase — Data cloud dimuat' : 'Terhubung ke Supabase (cache lokal penuh)');
+      } else {
+        showToast(`Data diperbarui realtime (${sourceLabel})`, 1800);
+      }
+    }
+
+    function flushPendingRemote() {
+      if (_pendingRemote && !_isLocalSaving && !_sbTimer && !isUserBusy()) {
+        const p = _pendingRemote;
+        _pendingRemote = null;
+        applyRemoteState(p.data, p.updatedAt, false, p.sourceLabel);
+      }
+    }
+
     async function saveToSupabase() {
       if (!supabaseClient) { cloudStatus = 'error'; updateCloudBadge(); return; }
+      _isLocalSaving = true;
       cloudStatus = 'syncing';
       updateCloudBadge();
+      const nowIso = new Date().toISOString();
+      _lastLocalWriteIso = nowIso;
       try {
         const { error } = await supabaseClient.from('eraport_state').upsert({
           id: SUPABASE_ROW_ID,
           data: state,
-          updated_at: new Date().toISOString(),
+          updated_at: nowIso,
         });
         if (error) throw error;
+        _lastRemoteUpdatedAt = nowIso;
+        _pendingRemote = null;
         cloudStatus = 'connected';
         cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         updateCloudBadge();
@@ -638,6 +743,8 @@
         cloudStatus = 'error';
         updateCloudBadge();
         showToast(`Gagal simpan ke Supabase: ${err?.message || 'Koneksi gagal'}`);
+      } finally {
+        _isLocalSaving = false;
       }
     }
 
@@ -645,7 +752,10 @@
       clearTimeout(_sbTimer);
       cloudStatus = 'syncing';
       updateCloudBadge();
-      _sbTimer = setTimeout(saveToSupabase, 1200);
+      _sbTimer = setTimeout(() => {
+        _sbTimer = null;
+        saveToSupabase();
+      }, 500);
     }
 
     function safeSaveLocal(dataObj) {
@@ -659,33 +769,16 @@
 
     async function loadFromSupabase(manual = false) {
       if (!supabaseClient) { cloudStatus = 'error'; updateCloudBadge(); return; }
-      cloudStatus = 'connecting';
-      updateCloudBadge();
+      if (manual) { cloudStatus = 'connecting'; updateCloudBadge(); }
       try {
-        const { data, error } = await supabaseClient.from('eraport_state').select('data').eq('id', SUPABASE_ROW_ID).single();
+        const { data, error } = await supabaseClient
+          .from('eraport_state')
+          .select('data, updated_at')
+          .eq('id', SUPABASE_ROW_ID)
+          .single();
         if (error && error.code !== 'PGRST116') throw error;
         if (data && data.data && data.data.madrasah) {
-          const busy = !manual && isUserBusy();
-          state = normalizeState(data.data);
-          ui.skYayasan.ahu = state.madrasah.ahuYayasan !== undefined && state.madrasah.ahuYayasan !== null
-            ? state.madrasah.ahuYayasan
-            : DEFAULT_AHU_YAYASAN;
-          if (!state.semesters.includes(ui.activeSemesterLabel)) {
-            ui.activeSemesterLabel = state.semesters[0];
-          }
-          if (!state.semesters.includes(loginUi.semester)) {
-            loginUi.semester = state.semesters[0];
-          }
-          const savedLocally = safeSaveLocal(state);
-          cloudStatus = 'connected';
-          cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-          if (busy) {
-            updateCloudBadge();
-            showToast('Data cloud diperbarui di latar belakang');
-          } else {
-            render();
-            showToast(savedLocally ? 'Terhubung ke Supabase — Data cloud dimuat' : 'Terhubung ke Supabase (cache lokal penuh)');
-          }
+          applyRemoteState(data.data, data.updated_at || '', manual, 'Cloud');
         } else {
           cloudStatus = 'connected';
           cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -697,6 +790,91 @@
         if (manual) showToast('Gagal terhubung ke Supabase — menggunakan data lokal');
       }
     }
+
+    function initRealtimeSubscription() {
+      if (!supabaseClient) return;
+      try {
+        if (realtimeChannel) {
+          supabaseClient.removeChannel(realtimeChannel);
+          realtimeChannel = null;
+        }
+        realtimeChannel = supabaseClient
+          .channel('eraport-mdtu-realtime')
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'eraport_state',
+              filter: `id=eq.${SUPABASE_ROW_ID}`,
+            },
+            (payload) => {
+              if (!payload || !payload.new || !payload.new.data) return;
+              if (_isLocalSaving) return;
+              applyRemoteState(payload.new.data, payload.new.updated_at || '', false, 'Realtime');
+            }
+          )
+          .subscribe((status) => {
+            realtimeSubscribed = status === 'SUBSCRIBED';
+            if (status === 'SUBSCRIBED') {
+              cloudStatus = 'connected';
+              if (!cloudLastSync) {
+                cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+              }
+            }
+            updateCloudBadge();
+          });
+      } catch (err) {
+        realtimeSubscribed = false;
+      }
+    }
+
+    function startRealtimePollingFallback() {
+      clearInterval(_pollTimer);
+      _pollTimer = setInterval(async () => {
+        if (_pendingRemote && !_isLocalSaving && !_sbTimer && !isUserBusy()) {
+          flushPendingRemote();
+          return;
+        }
+        if (!supabaseClient || document.visibilityState !== 'visible' || _isLocalSaving || _sbTimer) return;
+        try {
+          const { data, error } = await supabaseClient
+            .from('eraport_state')
+            .select('updated_at')
+            .eq('id', SUPABASE_ROW_ID)
+            .single();
+          if (error || !data || !data.updated_at) return;
+          if (data.updated_at !== _lastRemoteUpdatedAt && data.updated_at !== _lastLocalWriteIso) {
+            await loadFromSupabase(false);
+          }
+        } catch (e) {}
+      }, 12000);
+    }
+
+    document.addEventListener('focusout', () => {
+      setTimeout(flushPendingRemote, 650);
+    });
+
+    window.addEventListener('storage', (ev) => {
+      if (ev.key === STORAGE_KEY && ev.newValue) {
+        try {
+          const parsed = JSON.parse(ev.newValue);
+          applyRemoteState(parsed, '', false, 'Tab lain');
+        } catch (e) {}
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !_isLocalSaving && !_sbTimer) {
+        loadFromSupabase(false);
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (supabaseClient && realtimeChannel) {
+        supabaseClient.removeChannel(realtimeChannel);
+      }
+    });
 
     function saveState(msg) {
       const ok = safeSaveLocal(state);
@@ -720,6 +898,7 @@
     }
 
     function terbilangID(n) {
+      if (n === '' || n === null || n === undefined || (typeof n === 'string' && n.trim() === '')) return '';
       n = Math.round(Number(n));
       if (isNaN(n) || n < 0) return '';
       const s = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
@@ -733,6 +912,7 @@
     }
 
     function terbilangAR(n) {
+      if (n === '' || n === null || n === undefined || (typeof n === 'string' && n.trim() === '')) return '';
       n = Math.round(Number(n));
       if (isNaN(n) || n < 0) return '';
       if (n === 0) return 'صفر';
@@ -755,29 +935,53 @@
     }
 
     function calcFinalScore(student, sem, subjId) {
-      const g = student.grades?.[sem]?.[subjId];
-      if (!g) return 0;
-      if (ui.gradeMode === 'direct') return Math.round(Number(g.direct || 0));
+      const g = student?.grades?.[sem]?.[subjId];
+      if (!g) return null;
+      if (ui.gradeMode === 'direct') {
+        if (isEmptyScoreVal(g.direct)) return null;
+        const n = Number(g.direct);
+        return isNaN(n) ? null : Math.round(n);
+      }
       const w = state.weights || { tugas: 10, harian: 20, uts: 30, uas: 40 };
+      const keys = ['tugas', 'harian', 'uts', 'uas'];
+      const hasAny = keys.some((k) => !isEmptyScoreVal(g[k]) && !isNaN(Number(g[k])));
+      if (!hasAny) return null;
       const sumW = (Number(w.tugas) + Number(w.harian) + Number(w.uts) + Number(w.uas)) || 100;
-      return Math.round(((Number(g.tugas || 0) * Number(w.tugas)) + (Number(g.harian || 0) * Number(w.harian)) + (Number(g.uts || 0) * Number(w.uts)) + (Number(g.uas || 0) * Number(w.uas))) / sumW);
+      const total = keys.reduce((acc, k) => {
+        const v = isEmptyScoreVal(g[k]) ? 0 : Number(g[k]);
+        return acc + ((isNaN(v) ? 0 : v) * Number(w[k] || 0));
+      }, 0);
+      return Math.round(total / sumW);
+    }
+
+    function getAvgScore(student, sem) {
+      const vals = SUBJECTS.map((s) => calcFinalScore(student, sem, s.id)).filter((v) => v !== null);
+      if (!vals.length) return null;
+      return vals.reduce((acc, v) => acc + v, 0) / vals.length;
     }
 
     function getTotalScore(student, sem) {
-      return SUBJECTS.reduce((acc, s) => acc + calcFinalScore(student, sem, s.id), 0);
+      const vals = SUBJECTS.map((s) => calcFinalScore(student, sem, s.id)).filter((v) => v !== null);
+      if (!vals.length) return null;
+      return vals.reduce((acc, v) => acc + v, 0);
     }
 
     function getRank(student, sem) {
-      const peers = state.students.filter((st) => String(st.kelas) === String(student.kelas));
+      if (getTotalScore(student, sem) === null) return null;
+      const activeTapel = getStudentTapel(student) || getActiveTapel();
+      const peers = state.students.filter(
+        (st) => getStudentTapel(st) === activeTapel && String(st.kelas) === String(student.kelas) && getTotalScore(st, sem) !== null
+      );
       const sorted = [...peers].sort((a, b) => getTotalScore(b, sem) - getTotalScore(a, sem));
       const idx = sorted.findIndex((x) => x.id === student.id);
-      return idx >= 0 ? idx + 1 : 1;
+      return idx >= 0 ? idx + 1 : null;
     }
 
     function getVisibleStudents() {
-      if (session?.role === 'guru') return state.students.filter((s) => String(s.kelas) === String(session.kelas));
-      if (ui.kelasFilter === 'ALL') return state.students;
-      return state.students.filter((s) => String(s.kelas) === String(ui.kelasFilter));
+      const byTapel = getStudentsByActiveTapel();
+      if (session?.role === 'guru') return byTapel.filter((s) => String(s.kelas) === String(session.kelas));
+      if (ui.kelasFilter === 'ALL') return byTapel;
+      return byTapel.filter((s) => String(s.kelas) === String(ui.kelasFilter));
     }
 
     function ensureSelectedStudent() {
@@ -1139,6 +1343,7 @@
 
       ui.activeSemesterLabel = selectedLabel;
       ui.sem = selectedLabel.toLowerCase().includes('genap') ? '2' : '1';
+      ui.selectedStudentId = null;
       const tapelMatch = selectedLabel.match(/\d{4}\/\d{4}/);
       if (tapelMatch) state.madrasah.tapel = tapelMatch[0];
 
@@ -1339,10 +1544,12 @@
       const isAdmin = session?.role === 'admin';
       const t = getTexts();
       const visible = getVisibleStudents();
-      const kelasCount = new Set(state.students.map((s) => s.kelas)).size;
-      const avgAll = visible.length
-        ? (visible.reduce((sum, s) => sum + getTotalScore(s, ui.sem) / (SUBJECTS.length || 1), 0) / visible.length).toFixed(1)
-        : 0;
+      const activeStudents = getStudentsByActiveTapel();
+      const kelasCount = new Set(activeStudents.map((s) => s.kelas)).size;
+      const ratedStudents = visible.filter((s) => getAvgScore(s, ui.sem) !== null);
+      const avgAll = ratedStudents.length
+        ? (ratedStudents.reduce((sum, s) => sum + getAvgScore(s, ui.sem), 0) / ratedStudents.length).toFixed(1)
+        : '-';
       const roleLabel = isAdmin ? 'Administrator' : 'Guru & Wali Kelas';
 
       return `
@@ -1444,7 +1651,7 @@
               <button type="button" onclick="ui.gradeMode='auto'; render();" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ${isAuto ? 'bg-[#0b4a7a] text-white' : 'text-slate-600'}">Otomatis (${w.tugas}/${w.harian}/${w.uts}/${w.uas})</button>
               <button type="button" onclick="ui.gradeMode='direct'; render();" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ${!isAuto ? 'bg-[#0b4a7a] text-white' : 'text-slate-600'}">Cepat (Nilai Jadi)</button>
             </div>
-            ${s ? `<div class="flex flex-wrap items-center gap-2"><select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold bg-sky-50 text-[#0b4a7a]">${list.map((st) => `<option value="${st.id}" ${st.id === s.id ? 'selected' : ''}>${escAttr(st.nama)} (Kls ${escAttr(st.kelas)})</option>`).join('')}</select><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Jml: <strong id="nilai-total-badge">${getTotalScore(s, ui.sem)}</strong></span><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Rank: <strong id="nilai-rank-badge">#${getRank(s, ui.sem)}</strong></span><button type="button" onclick="confirmDeleteNilai('${s.id}','${ui.sem}')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Hapus Nilai</button><button type="button" onclick="ui.mod='cetak'; render();" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Preview Raport →</button></div>` : ''}
+            ${s ? `<div class="flex flex-wrap items-center gap-2"><select onchange="ui.selectedStudentId=this.value; render();" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold bg-sky-50 text-[#0b4a7a]">${list.map((st) => `<option value="${st.id}" ${st.id === s.id ? 'selected' : ''}>${escAttr(st.nama)} (Kls ${escAttr(st.kelas)})</option>`).join('')}</select><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Jml: <strong id="nilai-total-badge">${getTotalScore(s, ui.sem) ?? ''}</strong></span><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Rank: <strong id="nilai-rank-badge">${getRank(s, ui.sem) !== null ? `#${getRank(s, ui.sem)}` : ''}</strong></span><button type="button" onclick="confirmDeleteNilai('${s.id}','${ui.sem}')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Hapus Nilai</button><button type="button" onclick="confirmClearAllVisibleGrades()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Kosongkan Kelas</button><button type="button" onclick="ui.mod='cetak'; render();" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Preview Raport →</button></div>` : ''}
           </div>
           ${!s ? `<div class="bg-white rounded-2xl p-8 text-center text-slate-500 border">Belum ada data santri.</div>` : `
             <div class="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-auto">
@@ -1460,16 +1667,17 @@
                   ${['A', 'B'].map((grp) => `
                     <tr class="bg-slate-50/80 font-bold text-xs text-slate-700"><td colspan="${isAuto ? 8 : 5}" class="px-3 py-2">${grp === 'A' ? 'A. Pelajaran Utama (المواد الرئيسية)' : 'B. Muatan Lokal (المحتوى المحلي)'}</td></tr>
                     ${SUBJECTS.filter((x) => x.group === grp).map((sub) => {
-                      const g = s.grades?.[ui.sem]?.[sub.id] || { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+                      const g = s.grades?.[ui.sem]?.[sub.id] || makeEmptyGradeEntry();
                       const kkm = state.kkm[sub.id] ?? 70;
                       const akhir = calcFinalScore(s, ui.sem, sub.id);
-                      const tuntas = akhir >= kkm;
+                      const hasAkhir = akhir !== null;
+                      const tuntas = hasAkhir && akhir >= kkm;
                       return `<tr>
                         <td class="px-3 py-2"><div class="font-semibold">${escAttr(sub.label)}</div><div class="font-arabic text-xs text-slate-500">${escAttr(sub.arab)}</div></td>
                         <td class="px-2 py-2 text-center text-slate-500">${kkm}</td>
-                        ${isAuto ? ['tugas', 'harian', 'uts', 'uas'].map((k) => `<td class="px-1.5 py-2 text-center"><input type="number" min="0" max="100" value="${g[k] ?? 0}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','${k}',this.value,this)" class="w-14 border border-slate-300 rounded-lg px-1 py-1.5 text-center font-semibold" /></td>`).join('') : `<td class="px-2 py-2 text-center"><input type="number" min="0" max="100" value="${g.direct ?? akhir}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','direct',this.value,this)" class="w-20 border-2 border-[#0b4a7a] rounded-lg px-2 py-1.5 text-center font-extrabold text-[#0b4a7a]" /></td>`}
-                        <td id="akhir-${escAttr(sub.id)}" class="px-2 py-2 text-center font-extrabold text-base bg-sky-50/60 text-[#0b4a7a]">${akhir}</td>
-                        <td id="status-${escAttr(sub.id)}" class="px-2 py-2 text-center"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${tuntas ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${tuntas ? 'Tuntas' : 'Belum Tuntas'}</span></td>
+                        ${isAuto ? ['tugas', 'harian', 'uts', 'uas'].map((k) => `<td class="px-1.5 py-2 text-center"><input type="number" min="0" max="100" placeholder="-" value="${isEmptyScoreVal(g[k]) ? '' : g[k]}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','${k}',this.value,this)" class="w-14 border border-slate-300 rounded-lg px-1 py-1.5 text-center font-semibold" /></td>`).join('') : `<td class="px-2 py-2 text-center"><input type="number" min="0" max="100" placeholder="-" value="${isEmptyScoreVal(g.direct) ? '' : g.direct}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','direct',this.value,this)" class="w-20 border-2 border-[#0b4a7a] rounded-lg px-2 py-1.5 text-center font-extrabold text-[#0b4a7a]" /></td>`}
+                        <td id="akhir-${escAttr(sub.id)}" class="px-2 py-2 text-center font-extrabold text-base bg-sky-50/60 text-[#0b4a7a]">${hasAkhir ? akhir : ''}</td>
+                        <td id="status-${escAttr(sub.id)}" class="px-2 py-2 text-center">${hasAkhir ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${tuntas ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${tuntas ? 'Tuntas' : 'Belum Tuntas'}</span>` : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-400">Belum Diisi</span>`}</td>
                       </tr>`;
                     }).join('')}
                   `).join('')}
@@ -1486,24 +1694,34 @@
       if (!s) return;
       if (!s.grades) s.grades = {};
       if (!s.grades[sem]) s.grades[sem] = makeGrades({});
-      if (!s.grades[sem][subjId]) s.grades[sem][subjId] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
-      const clamped = Math.max(0, Math.min(100, Number(val || 0)));
-      s.grades[sem][subjId][key] = clamped;
-      if (inputEl) inputEl.value = clamped;
+      if (!s.grades[sem][subjId]) s.grades[sem][subjId] = makeEmptyGradeEntry();
+
+      const raw = String(val ?? '').trim();
+      if (raw === '' || isNaN(Number(raw))) {
+        s.grades[sem][subjId][key] = '';
+        if (inputEl) inputEl.value = '';
+      } else {
+        const clamped = Math.max(0, Math.min(100, Number(raw)));
+        s.grades[sem][subjId][key] = clamped;
+        if (inputEl) inputEl.value = clamped;
+      }
 
       const akhir = calcFinalScore(s, sem, subjId);
       const kkm = state.kkm[subjId] ?? 70;
-      const tuntas = akhir >= kkm;
       const akhirCell = document.getElementById(`akhir-${subjId}`);
       const statusCell = document.getElementById(`status-${subjId}`);
       const totalEl = document.getElementById('nilai-total-badge');
       const rankEl = document.getElementById('nilai-rank-badge');
-      if (akhirCell) akhirCell.textContent = akhir;
+      if (akhirCell) akhirCell.textContent = akhir === null ? '' : akhir;
       if (statusCell) {
-        statusCell.innerHTML = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${tuntas ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${tuntas ? 'Tuntas' : 'Belum Tuntas'}</span>`;
+        statusCell.innerHTML = akhir === null
+          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-400">Belum Diisi</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${akhir >= kkm ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${akhir >= kkm ? 'Tuntas' : 'Belum Tuntas'}</span>`;
       }
-      if (totalEl) totalEl.textContent = getTotalScore(s, sem);
-      if (rankEl) rankEl.textContent = `#${getRank(s, sem)}`;
+      const tot = getTotalScore(s, sem);
+      const rnk = getRank(s, sem);
+      if (totalEl) totalEl.textContent = tot === null ? '' : tot;
+      if (rankEl) rankEl.textContent = rnk === null ? '' : `#${rnk}`;
       saveState('Nilai tersimpan');
     }
 
@@ -1513,7 +1731,7 @@
       const semLabel = sem === '2' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
       openConfirmModal(
         'Hapus Nilai Santri',
-        `Yakin ingin menghapus seluruh nilai "${s.nama}" pada ${semLabel}? Semua nilai akan direset ke 0.`,
+        `Yakin ingin mengosongkan seluruh nilai "${s.nama}" pada ${semLabel}?`,
         () => deleteNilai(sid, sem)
       );
     }
@@ -1522,14 +1740,31 @@
       const s = state.students.find((x) => x.id === sid);
       if (!s) return;
       if (!s.grades) s.grades = {};
-      const emptyGrades = {};
-      SUBJECTS.forEach((sub) => {
-        emptyGrades[sub.id] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
-      });
-      s.grades[sem] = emptyGrades;
-      saveState(`Nilai ${s.nama} (Semester ${sem}) dihapus`);
+      s.grades[sem] = makeGrades({});
+      saveState(`Nilai ${s.nama} (Semester ${sem}) dikosongkan`);
       render();
     }
+
+    function confirmClearAllVisibleGrades() {
+      const list = getVisibleStudents();
+      if (!list.length) { showToast('Tidak ada santri pada filter ini'); return; }
+      const semLabel = ui.sem === '2' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
+      const kelasLabel = session?.role === 'guru' ? `Kelas ${session.kelas}` : (ui.kelasFilter === 'ALL' ? 'Semua Kelas' : `Kelas ${ui.kelasFilter}`);
+      openConfirmModal(
+        'Kosongkan Semua Nilai',
+        `Yakin ingin mengosongkan seluruh nilai ${list.length} santri (${kelasLabel}, TP ${getActiveTapel()}, ${semLabel})?`,
+        () => {
+          list.forEach((s) => {
+            if (!s.grades) s.grades = {};
+            s.grades[ui.sem] = makeGrades({});
+          });
+          saveState(`Nilai ${list.length} santri dikosongkan`);
+          render();
+        },
+        'Ya, Kosongkan'
+      );
+    }
+
 
     async function triggerExcelJsDownload(wb, filename) {
       const buffer = await wb.xlsx.writeBuffer();
@@ -1557,9 +1792,17 @@
       const rows = list.map((s) => {
         const cols = [String(s.nis || ''), s.nama || ''];
         SUBJECTS.forEach((sub) => {
-          const g = s.grades?.[ui.sem]?.[sub.id] || { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
-          if (isAuto) cols.push(g.tugas ?? 0, g.harian ?? 0, g.uts ?? 0, g.uas ?? 0);
-          else cols.push(g.direct ?? calcFinalScore(s, ui.sem, sub.id));
+          const g = s.grades?.[ui.sem]?.[sub.id] || makeEmptyGradeEntry();
+          if (isAuto) {
+            cols.push(
+              isEmptyScoreVal(g.tugas) ? '' : g.tugas,
+              isEmptyScoreVal(g.harian) ? '' : g.harian,
+              isEmptyScoreVal(g.uts) ? '' : g.uts,
+              isEmptyScoreVal(g.uas) ? '' : g.uas
+            );
+          } else {
+            cols.push(isEmptyScoreVal(g.direct) ? '' : g.direct);
+          }
         });
         return cols;
       });
@@ -1653,7 +1896,8 @@
             const cols = rows[i];
             if (!cols || !cols.length) continue;
             const nisCell = cleanIdNumber(cols[0]);
-            const s = nisCell ? state.students.find((st) => cleanIdNumber(st.nis) === nisCell) : null;
+            const activeTapel = getActiveTapel();
+            const s = nisCell ? state.students.find((st) => getStudentTapel(st) === activeTapel && cleanIdNumber(st.nis) === nisCell) : null;
             if (!s) continue;
             if (!s.grades) s.grades = {};
             if (!s.grades[ui.sem]) s.grades[ui.sem] = makeGrades({});
@@ -1672,7 +1916,7 @@
                 if (['tugas', 'harian', 'uts', 'uas', 'direct'].includes(field)) {
                   const matchedById = SUBJECTS.find((sb) => sb.id === subjId);
                   if (matchedById) {
-                    if (!s.grades[ui.sem][matchedById.id]) s.grades[ui.sem][matchedById.id] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+                    if (!s.grades[ui.sem][matchedById.id]) s.grades[ui.sem][matchedById.id] = makeEmptyGradeEntry();
                     s.grades[ui.sem][matchedById.id][field] = clamped;
                     return;
                   }
@@ -1680,7 +1924,7 @@
               }
               const matchedByLabel = SUBJECTS.find((sb) => sb.label.replace(/\s+/g, ' ').trim().toLowerCase() === hNorm || sb.id.toLowerCase() === hNorm);
               if (matchedByLabel) {
-                if (!s.grades[ui.sem][matchedByLabel.id]) s.grades[ui.sem][matchedByLabel.id] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+                if (!s.grades[ui.sem][matchedByLabel.id]) s.grades[ui.sem][matchedByLabel.id] = makeEmptyGradeEntry();
                 s.grades[ui.sem][matchedByLabel.id].direct = clamped;
               }
             });
@@ -1778,7 +2022,8 @@
       const abs = s.absensi?.[ui.sem] || { sakit: 0, izin: 0, alpa: 0 };
       const renderRows = (group) => SUBJECTS.filter((x) => x.group === group).map((subj, idx) => {
         const val = calcFinalScore(s, ui.sem, subj.id);
-        return `<tr><td class="text-center">${idx + 1}</td><td>${escAttr(subj.label)}</td><td class="text-center">${state.kkm[subj.id] ?? 70}</td><td class="text-center font-bold">${val}</td><td class="text-[9.5px]">${escAttr(terbilangID(val))}</td><td class="font-arabic text-[12px] text-center">${escAttr(terbilangAR(val))}</td><td class="font-arabic text-[13px] text-center font-bold">${toArabicDigits(val)}</td><td class="font-arabic text-[13px] text-right pr-2">${escAttr(subj.arab)}</td><td class="font-arabic text-[13px] text-center">${toArabicDigits(idx + 1)}</td></tr>`;
+        const hasVal = val !== null;
+        return `<tr><td class="text-center">${idx + 1}</td><td>${escAttr(subj.label)}</td><td class="text-center">${state.kkm[subj.id] ?? 70}</td><td class="text-center font-bold">${hasVal ? val : ''}</td><td class="text-[9.5px]">${hasVal ? escAttr(terbilangID(val)) : ''}</td><td class="font-arabic text-[12px] text-center">${hasVal ? escAttr(terbilangAR(val)) : ''}</td><td class="font-arabic text-[13px] text-center font-bold">${hasVal ? toArabicDigits(val) : ''}</td><td class="font-arabic text-[13px] text-right pr-2">${escAttr(subj.arab)}</td><td class="font-arabic text-[13px] text-center">${toArabicDigits(idx + 1)}</td></tr>`;
       }).join('');
       const fallbackKeputusan = String(s.kelas) === '4'
         ? resolveText(t.kelulusanFormat)
@@ -1789,7 +2034,7 @@
           <div class="text-center mb-3"><h2 class="text-[14.5px] font-bold uppercase tracking-wide">${escAttr(resolveText(t.raportJudul))} ${isSem2 ? '2 (Genap)' : '1 (Ganjil)'}</h2><div class="h-[2px] bg-black w-full mt-1.5"></div></div>
           <div class="grid grid-cols-12 gap-3 text-[11px] mb-3 leading-snug">
             <div class="col-span-7"><table class="w-full"><tr><td class="w-24 font-semibold">Nama Santri</td><td class="w-3">:</td><td class="font-bold">${escAttr(s.nama)}</td></tr><tr><td class="font-semibold">Nama ${escAttr(t.jenjangSingkat)}</td><td>:</td><td>${escAttr(m.nama)}</td></tr><tr><td class="font-semibold align-top">Alamat</td><td class="align-top">:</td><td>${escAttr(m.alamat)}</td></tr></table></div>
-            <div class="col-span-5"><table class="w-full"><tr><td class="w-28 font-semibold">Nomor Induk</td><td class="w-3">:</td><td>${escAttr(s.nis)}</td></tr><tr><td class="font-semibold">Kelas / Semester</td><td>:</td><td>${escAttr(s.kelas)} / ${isSem2 ? '2 (Genap)' : '1 (Ganjil)'}</td></tr><tr><td class="font-semibold">Tahun Pelajaran</td><td>:</td><td>${escAttr(m.tapel)}</td></tr></table></div>
+            <div class="col-span-5"><table class="w-full"><tr><td class="w-28 font-semibold">Nomor Induk</td><td class="w-3">:</td><td>${escAttr(s.nis)}</td></tr><tr><td class="font-semibold">Kelas / Semester</td><td>:</td><td>${escAttr(s.kelas)} / ${isSem2 ? '2 (Genap)' : '1 (Ganjil)'}</td></tr><tr><td class="font-semibold">Tahun Pelajaran</td><td>:</td><td>${escAttr(getActiveTapel())}</td></tr></table></div>
           </div>
           <table class="doc-table mb-3">
             <thead>
@@ -1801,8 +2046,8 @@
               ${renderRows('A')}
               <tr class="bg-sec"><td class="text-center">B</td><td colspan="6">Muatan Lokal</td><td colspan="2" class="font-arabic text-[13px] text-right pr-2">المحتوى المحلي</td></tr>
               ${renderRows('B')}
-              <tr class="bg-tot"><td></td><td colspan="2">JUMLAH</td><td class="text-center">${total}</td><td class="text-[9.5px] font-normal italic">${escAttr(terbilangID(total))}</td><td></td><td class="font-arabic text-[13px] text-center">${toArabicDigits(total)}</td><td colspan="2" class="font-arabic text-[13px] text-right pr-2">الجملة</td></tr>
-              <tr class="bg-tot"><td></td><td colspan="2">RANGKING</td><td class="text-center">${rank}</td><td class="text-[9.5px]">${escAttr(terbilangID(rank))}</td><td class="font-arabic text-[12px] text-center">${escAttr(terbilangAR(rank))}</td><td class="font-arabic text-[13px] text-center">${toArabicDigits(rank)}</td><td colspan="2" class="font-arabic text-[13px] text-right pr-2">الفائزة</td></tr>
+              <tr class="bg-tot"><td></td><td colspan="2">JUMLAH</td><td class="text-center">${total !== null ? total : ''}</td><td class="text-[9.5px] font-normal italic">${total !== null ? escAttr(terbilangID(total)) : ''}</td><td></td><td class="font-arabic text-[13px] text-center">${total !== null ? toArabicDigits(total) : ''}</td><td colspan="2" class="font-arabic text-[13px] text-right pr-2">الجملة</td></tr>
+              <tr class="bg-tot"><td></td><td colspan="2">RANGKING</td><td class="text-center">${rank !== null ? rank : ''}</td><td class="text-[9.5px]">${rank !== null ? escAttr(terbilangID(rank)) : ''}</td><td class="font-arabic text-[12px] text-center">${rank !== null ? escAttr(terbilangAR(rank)) : ''}</td><td class="font-arabic text-[13px] text-center">${rank !== null ? toArabicDigits(rank) : ''}</td><td colspan="2" class="font-arabic text-[13px] text-right pr-2">الفائزة</td></tr>
             </tbody>
           </table>
           <div class="grid grid-cols-12 gap-4 mb-3">
@@ -2159,7 +2404,7 @@
                 ${simpleTapelOnly ? `
                   <div class="w-full max-w-[360px] mx-auto my-4 px-6 py-3.5 rounded-xl border-2 text-center" style="border-color:${primary}; background:${bgTint};">
                     <div class="text-[11px] font-bold uppercase tracking-[0.22em]" style="color:${accent};">TAHUN PELAJARAN</div>
-                    <div class="text-2xl font-black tracking-wider mt-0.5" style="color:${primary};">${escAttr(m.tapel)}</div>
+                    <div class="text-2xl font-black tracking-wider mt-0.5" style="color:${primary};">${escAttr(getActiveTapel())}</div>
                   </div>
                 ` : `
                   <div class="w-full max-w-[420px] mx-auto my-4 rounded-xl border-2 overflow-hidden text-left" style="border-color:${primary};">
@@ -2268,13 +2513,13 @@
               <div class="w-full border border-black p-2 text-[9.5px] bg-slate-50 space-y-1 text-center">
                 <div class="font-bold uppercase text-[#1e3a8a]">Status Saat Ini</div>
                 <div>Kelas: <strong>${escAttr(s.kelas)}</strong></div>
-                <div>TP: <strong>${escAttr(m.tapel)}</strong></div>
+                <div>TP: <strong>${escAttr(getActiveTapel())}</strong></div>
               </div>
             </div>
           </div>
 
           <div class="mt-3">
-            <div class="bg-[#1e3a8a] text-white font-bold px-2.5 py-1 text-[10px] uppercase">C. Ringkasan Nilai Hasil Belajar (${escAttr(m.tapel)})</div>
+            <div class="bg-[#1e3a8a] text-white font-bold px-2.5 py-1 text-[10px] uppercase">C. Ringkasan Nilai Hasil Belajar (${escAttr(getActiveTapel())})</div>
             <table class="doc-table" style="font-size:9.5px;">
               <thead>
                 <tr style="background:#dbeafe;">
@@ -2290,8 +2535,9 @@
                 ${SUBJECTS.map((sub, idx) => {
                   const n1 = calcFinalScore(s, '1', sub.id);
                   const n2 = calcFinalScore(s, '2', sub.id);
-                  const avg = ((n1 + n2) / 2).toFixed(1);
-                  return `<tr><td class="text-center">${idx + 1}</td><td>${escAttr(sub.label)}</td><td class="text-center">${state.kkm[sub.id] ?? 70}</td><td class="text-center font-semibold">${n1}</td><td class="text-center font-semibold">${n2}</td><td class="text-center font-bold">${avg}</td></tr>`;
+                  const nums = [n1, n2].filter((x) => x !== null);
+                  const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : '';
+                  return `<tr><td class="text-center">${idx + 1}</td><td>${escAttr(sub.label)}</td><td class="text-center">${state.kkm[sub.id] ?? 70}</td><td class="text-center font-semibold">${n1 !== null ? n1 : ''}</td><td class="text-center font-semibold">${n2 !== null ? n2 : ''}</td><td class="text-center font-bold">${avg}</td></tr>`;
                 }).join('')}
               </tbody>
             </table>
@@ -2364,7 +2610,7 @@
           simpleTapelOnly: false,
           infoRows: [
             ['KELAS', kelasLabel],
-            ['TAHUN PELAJARAN', m.tapel],
+            ['TAHUN PELAJARAN', getActiveTapel()],
             ['SEMESTER', isSem2 ? '2 (Genap)' : '1 (Ganjil)'],
           ],
         });
@@ -2385,7 +2631,7 @@
               <div>
                 <div class="text-center mb-2">
                   <div class="text-[12px] font-extrabold uppercase tracking-wide">DAFTAR HADIR SISWA ${escAttr(t.jenjangSingkat)} ${escAttr(m.nama)}</div>
-                  <div class="text-[10px] font-bold">TAHUN PELAJARAN ${escAttr(m.tapel)}</div>
+                  <div class="text-[10px] font-bold">TAHUN PELAJARAN ${escAttr(getActiveTapel())}</div>
                 </div>
                 <div class="flex items-center justify-between text-[9px] font-bold mb-1.5">
                   <div class="flex items-center gap-3">
@@ -2456,7 +2702,7 @@
               <div>
                 <div class="text-center mb-2">
                   <div class="text-[12px] font-extrabold uppercase">LAPORAN KEUANGAN / INFAQ SISWA ${escAttr(t.jenjangSingkat)} ${escAttr(m.nama)}</div>
-                  <div class="text-[10px] font-bold">TAHUN PELAJARAN ${escAttr(m.tapel)} &bull; KELAS ${escAttr(kelasLabel)} &bull; ${formatRupiah(m.nominalInfaq)}/Bln</div>
+                  <div class="text-[10px] font-bold">TAHUN PELAJARAN ${escAttr(getActiveTapel())} &bull; KELAS ${escAttr(kelasLabel)} &bull; ${formatRupiah(m.nominalInfaq)}/Bln</div>
                 </div>
                 <table class="doc-table-compact">
                   <thead>
@@ -2521,16 +2767,20 @@
             return `<tr><td class="text-center font-semibold">${i + 1}</td><td></td><td></td><td></td>${SUBJECTS.map(() => `<td></td>`).join('')}<td></td><td></td><td></td></tr>`;
           }
           const total = getTotalScore(st, ui.sem);
-          const avg = SUBJECTS.length ? (total / SUBJECTS.length).toFixed(1) : '0.0';
+          const avg = getAvgScore(st, ui.sem);
+          const rank = getRank(st, ui.sem);
           return `<tr>
             <td class="text-center font-semibold">${i + 1}</td>
             <td class="text-center font-mono text-[7.5px]">${escAttr(st.nis)}</td>
             <td class="px-1 whitespace-nowrap font-semibold text-[8px]">${escAttr(st.nama)}</td>
             <td class="text-center text-[7.5px]">${escAttr(st.jk)}</td>
-            ${SUBJECTS.map((sub) => `<td class="text-center text-[8px]">${calcFinalScore(st, ui.sem, sub.id)}</td>`).join('')}
-            <td class="text-center font-bold text-[8px]">${total}</td>
-            <td class="text-center text-[8px]">${avg}</td>
-            <td class="text-center font-extrabold text-[#065f46] text-[8px]">${getRank(st, ui.sem)}</td>
+            ${SUBJECTS.map((sub) => {
+              const v = calcFinalScore(st, ui.sem, sub.id);
+              return `<td class="text-center text-[8px]">${v !== null ? v : ''}</td>`;
+            }).join('')}
+            <td class="text-center font-bold text-[8px]">${total !== null ? total : ''}</td>
+            <td class="text-center text-[8px]">${avg !== null ? avg.toFixed(1) : ''}</td>
+            <td class="text-center font-extrabold text-[#065f46] text-[8px]">${rank !== null ? rank : ''}</td>
           </tr>`;
         }).join('');
         previewHtml = `${cover}
@@ -2539,7 +2789,7 @@
               <div>
                 <div class="text-center mb-2">
                   <div class="text-[12px] font-extrabold uppercase">LEGER NILAI SANTRI ${escAttr(t.jenjangSingkat)} ${escAttr(m.nama)}</div>
-                  <div class="text-[10px] font-bold">TAHUN PELAJARAN ${escAttr(m.tapel)}</div>
+                  <div class="text-[10px] font-bold">TAHUN PELAJARAN ${escAttr(getActiveTapel())}</div>
                 </div>
                 <div class="flex items-center justify-between text-[9px] font-bold mb-1.5">
                   <div class="flex items-center gap-3">
@@ -2610,7 +2860,7 @@
               <div>
                 <div class="text-center mb-2">
                   <div class="text-[12px] font-extrabold uppercase">FORM KOSONG NILAI SANTRI ${escAttr(t.jenjangSingkat)} ${escAttr(m.nama)}</div>
-                  <div class="text-[10px] font-bold">TAHUN PELAJARAN ${escAttr(m.tapel)}</div>
+                  <div class="text-[10px] font-bold">TAHUN PELAJARAN ${escAttr(getActiveTapel())}</div>
                 </div>
                 <div class="flex items-center justify-between text-[9px] font-bold mb-1.5">
                   <div class="flex items-center gap-3">
@@ -2669,7 +2919,7 @@
                         <div class="leading-tight flex-1 text-center">
                           <div class="text-[8px] font-bold uppercase text-slate-600">${escAttr(m.yayasan)}</div>
                           <div class="text-[11px] font-black uppercase text-[#065f46]">KARTU INFAQ ${escAttr(t.jenjangSingkat)} ${escAttr(m.nama)}</div>
-                          <div class="text-[8px] text-slate-600">TP ${escAttr(m.tapel)} &bull; ${formatRupiah(m.nominalInfaq)}/Bulan</div>
+                          <div class="text-[8px] text-slate-600">TP ${escAttr(getActiveTapel())} &bull; ${formatRupiah(m.nominalInfaq)}/Bulan</div>
                         </div>
                       </div>
                       <div class="grid grid-cols-2 gap-x-2 text-[8.5px] mb-1.5 bg-emerald-50/70 rounded px-2 py-1 border border-emerald-200">
@@ -2734,7 +2984,7 @@
                           <div class="flex-1 text-center leading-tight">
                             <div class="text-[8px] font-bold uppercase text-[#0b4a7a]">KARTU PESERTA UJIAN ${isSem2 ? 'SEMESTER GENAP' : 'SEMESTER GANJIL'}</div>
                             <div class="text-[9.5px] font-black uppercase">${escAttr(t.jenjangSingkat)} ${escAttr(m.nama)}</div>
-                            <div class="text-[7.5px]">TP ${escAttr(m.tapel)}</div>
+                            <div class="text-[7.5px]">TP ${escAttr(getActiveTapel())}</div>
                           </div>
                         </div>
                         <div class="flex gap-2 items-start">
@@ -3070,7 +3320,7 @@
     function getFilteredSantriList() {
       const q = (ui.santriSearch || '').trim().toLowerCase();
       const kf = ui.kelasFilter || 'ALL';
-      return state.students.filter((s) => {
+      return getStudentsByActiveTapel().filter((s) => {
         const matchKelas = kf === 'ALL' || String(s.kelas) === String(kf);
         if (!matchKelas) return false;
         if (!q) return true;
@@ -3133,6 +3383,7 @@
           <div class="shrink-0 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-2">
               <h1 class="text-base md:text-lg font-extrabold text-slate-800 mr-1">Data Santri <span id="santri-count-badge" class="text-[#065f46]">(${list.length})</span></h1>
+              <button type="button" onclick="ui.mod='madrasah'; ui.semesterModalOpen=true; render();" title="Klik untuk ganti Tahun Pelajaran" class="bg-emerald-50 border border-emerald-300 text-[#065f46] px-2.5 py-1 rounded-lg text-[11px] font-extrabold hover:bg-emerald-100 transition">TP ${escAttr(getActiveTapel())}</button>
               <select onchange="ui.kelasFilter=this.value; render();" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold">
                 <option value="ALL" ${kf === 'ALL' ? 'selected' : ''}>Semua Kelas</option>
                 <option value="1" ${kf === '1' ? 'selected' : ''}>Kelas 1</option>
@@ -3385,11 +3636,13 @@
         return;
       }
       const t = getTexts();
+      const editingSt = ui.editingStudentId ? state.students.find((x) => x.id === ui.editingStudentId) : null;
       const defaultKeputusan = String(raw.kelas) === '4'
         ? resolveText(t.kelulusanFormat)
         : resolveText(t.kenaikanFormat, { KELAS_BERIKUT: Number(raw.kelas) + 1 });
 
       const payload = {
+        tapel: editingSt ? (normTapel(editingSt.tapel) || getActiveTapel()) : getActiveTapel(),
         nis,
         nama,
         kelas: raw.kelas || '1',
@@ -4189,13 +4442,14 @@
           };
 
           const t = getTexts();
+          const activeTapel = getActiveTapel();
           let added = 0;
           let updated = 0;
           let changedCount = 0;
           let autoNisCount = 0;
           let skippedEmpty = 0;
           const mergedInFile = [];
-          const seenNis = new Set(state.students.map((s) => cleanIdNumber(s.nis)).filter(Boolean));
+          const seenNis = new Set(state.students.filter((s) => getStudentTapel(s) === activeTapel).map((s) => cleanIdNumber(s.nis)).filter(Boolean));
           const createdKeysThisRun = new Set();
           let autoSeq = 1;
           const normKeyName = (v) => cleanExcelText(v).toLowerCase().replace(/\s+/g, ' ').trim();
@@ -4318,18 +4572,18 @@
             // Pencocokan berlapis: NIS -> NIK -> NISN -> Nama (+ Kelas / Tgl Lahir / Nama Ayah / Nama Ibu)
             let existingIdx = -1;
             if (nisIn) {
-              existingIdx = state.students.findIndex((s) => cleanIdNumber(s.nis) === nisIn);
+              existingIdx = state.students.findIndex((s) => getStudentTapel(s) === activeTapel && cleanIdNumber(s.nis) === nisIn);
             }
             if (existingIdx < 0 && nikIn && nikIn.length >= 6) {
-              existingIdx = state.students.findIndex((s) => cleanIdNumber(s.nik) === nikIn);
+              existingIdx = state.students.findIndex((s) => getStudentTapel(s) === activeTapel && cleanIdNumber(s.nik) === nikIn);
             }
             if (existingIdx < 0 && nisnIn && nisnIn.length >= 5) {
-              existingIdx = state.students.findIndex((s) => cleanIdNumber(s.nisn) === nisnIn);
+              existingIdx = state.students.findIndex((s) => getStudentTapel(s) === activeTapel && cleanIdNumber(s.nisn) === nisnIn);
             }
             if (existingIdx < 0) {
               const nameMatches = [];
               state.students.forEach((s, idx) => {
-                if (normKeyName(s.nama) === normNama) nameMatches.push(idx);
+                if (getStudentTapel(s) === activeTapel && normKeyName(s.nama) === normNama) nameMatches.push(idx);
               });
               if (nameMatches.length === 1) {
                 existingIdx = nameMatches[0];
@@ -4378,6 +4632,7 @@
 
             // Nilai non-kosong dari file Excel (kolom kosong tidak menimpa data lama)
             const patch = {
+              tapel: activeTapel,
               ...(nis ? { nis } : {}),
               ...(nama ? { nama } : {}),
               ...(kelasRaw ? { kelas } : {}),
@@ -4426,6 +4681,7 @@
               BULAN_INFAQ.forEach((b) => { infaq[b] = false; });
               state.students.push({
                 id: newId,
+                tapel: activeTapel,
                 nis,
                 nama,
                 kelas,
@@ -5026,7 +5282,7 @@
       const label = resolveText(t.kelulusanFormat);
       let count = 0;
       state.students.forEach((st) => {
-        if (String(st.kelas) === '4') {
+        if (getStudentTapel(st) === getActiveTapel() && String(st.kelas) === '4') {
           st.keputusan = label;
           count++;
         }
@@ -5059,7 +5315,9 @@
       if (!state.semesters.includes(val)) {
         state.semesters.unshift(val);
         ui.activeSemesterLabel = val;
+        loginUi.semester = val;
         ui.sem = val.toLowerCase().includes('genap') ? '2' : '1';
+        ui.selectedStudentId = null;
         const match = val.match(/\d{4}\/\d{4}/);
         if (match) state.madrasah.tapel = match[0];
         saveState('Semester baru ditambahkan & diaktifkan');
@@ -5088,6 +5346,10 @@
       if (!state.semesters.includes(ui.activeSemesterLabel)) {
         ui.activeSemesterLabel = state.semesters[0];
         loginUi.semester = state.semesters[0];
+        ui.sem = ui.activeSemesterLabel.toLowerCase().includes('genap') ? '2' : '1';
+        ui.selectedStudentId = null;
+        const mTapel = ui.activeSemesterLabel.match(/\d{4}\/\d{4}/);
+        if (mTapel) state.madrasah.tapel = mTapel[0];
       }
       saveState('Semester dihapus dari daftar login');
       render();
@@ -5102,9 +5364,11 @@
       ui.activeSemesterLabel = label;
       loginUi.semester = label;
       ui.sem = label.toLowerCase().includes('genap') ? '2' : '1';
+      ui.selectedStudentId = null;
       const match = label.match(/\d{4}\/\d{4}/);
       if (match) state.madrasah.tapel = match[0];
-      saveState(`Semester aktif: ${label}`);
+      safeSaveLocal(state);
+      showToast(`Semester aktif: ${label}`);
       render();
     }
 
@@ -5503,6 +5767,8 @@
     window.addEventListener('DOMContentLoaded', () => {
       render();
       loadFromSupabase(false);
+      initRealtimeSubscription();
+      startRealtimePollingFallback();
     });
   </script>
 </body>
