@@ -1,3 +1,3088 @@
+
+Gemini
+New chat
+Library
+Images
+Scheduled
+Students
+Customize
+New notebook
+Aplikasi Pembelajaran
+Educational Center
+BElajar Digitalisasi
+All notebooks
+Soal Bahasa Inggris IX
+EduGuru
+Aplikasi Buku Kerja Guru
+Konsultasi Gemini Gems (Web Build)
+Desain Poster Media Tanam
+Uraian Alokasi Waktu Pendidikan
+Desain Stempel Majelis
+Permintaan Penggabungan dan Lengkapi File
+Rangkuman & Soal Chapter 1 Bahasa Inggris Kelas 9
+Peluang Dua Cawapres Prabowo
+Cara Mengganti File Index di GitHub
+Panduan Pendaftaran DANA Bisnis
+Solusi Aplikasi Android Tidak Bisa Dibuka
+Infografis Adzan 20 Cirebon
+Desain Baliho Jamblang Bersholawat
+Buatkan sebuah aplikasi web pembelajaran Bahasa Inggris untuk SMP/MTs lengkap untuk Kelas 7, 8, dan
+Kunci Jawaban
+Pembuatan Media Pembelajaran Inggris Nusantara
+Naskah Ceramah MUI Tema Haul
+Tujuan dan Fungsi Google for Education
+Cara Mendapatkan API Key
+Pembuatan Aplikasi AI Teacher Kit
+Perangkat Deep Learning Bahasa Inggris SMP
+Conversation with Gemini
+boleh sampai kolom nama dan nanti bisa diunfreeze
+
+Batas pemanggilan alat pada giliran ini habis tepat setelah audit seluruh data Data_Santri_Lengkap_Aplikasi (2).xlsx dan verifikasi library selesai, jadi file .xlsx dan .html siap unduh belum sempat dibuat dan disimpan pada giliran ini.
+
+Sambil menunggu Anda balas sekali lagi agar saya langsung mengeksekusi pembuatan file unduhan (hanya perlu 1 langkah pembuatan file di giliran berikutnya), berikut kode siap pasang untuk memperbarui tombol Download/Export di e_raport_mdtu_ar_rasyid_lengkap_final_import_excel.html serta daftar lengkap temuan data yang perlu dicek dari Excel sumber Anda.
+
+1. Kode Siap Pasang di e_raport_mdtu_ar_rasyid_lengkap_final_import_excel.html
+Untuk menghasilkan judul kolom berwarna, lebar proporsional, format teks @ (mencegah angka NIK/NIS rusak), dropdown pilihan, sekaligus Freeze Panes hingga kolom Nama Lengkap Santri (H2) yang tetap bebas di-unfreeze (tanpa proteksi sheet), gunakan ExcelJS 4.4.0 dari jsDelivr (tetap dengan cadangan ke XLSX bila sedang offline).
+
+Langkah A — Tambahkan script ExcelJS tepat setelah tag <script> xlsx-js-style di file HTML:
+
+HTML
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+Langkah B — Ganti fungsi downloadSantriTemplate(), exportSantriExcel(), dan downloadNilaiTemplate() dengan kode berikut (tetap 100% cocok dengan uploadSantriExcel() dan uploadNilaiTemplate()):
+
+JavaScript
+async function saveExcelJsWorkbook(wb, filename) {
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function getSantriHeaderColor(col1Based) {
+  if (col1Based <= 6) return 'FF065F46';   // No s.d. No KK
+  if (col1Based <= 14) return 'FF047857';  // Biodata Santri
+  if (col1Based <= 18) return 'FF0B4A7A';  // Kelas, Tgl Masuk, Asal, No HP
+  return 'FF334155';                       // Orang Tua, Wali & Alamat
+}
+
+async function buildStyledSantriWorkbook(sheetName, headers, rows, isTemplate) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet(sheetName, {
+    views: [{ state: 'frozen', xSplit: 7, ySplit: 1, topLeftCell: 'H2', activeCell: 'H2' }],
+  });
+
+  const widths = [
+    6, 19, 15, 15, 21, 21, 28, 17, 19, 13, 15, 13, 10, 21,
+    14, 19, 20, 17, 24, 15, 19, 24, 15, 19, 24, 24, 25, 36
+  ];
+  ws.columns = headers.map((h, i) => ({ header: h, width: widths[i] || 18 }));
+
+  const thinBorder = {
+    top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+  };
+
+  // Header baris 1 (berwarna, tebal, rata tengah, tanpa sheet protection -> bisa di-unfreeze)
+  const hRow = ws.getRow(1);
+  hRow.height = 34;
+  headers.forEach((_, idx) => {
+    const c = hRow.getCell(idx + 1);
+    c.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10, name: 'Calibri' };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: getSantriHeaderColor(idx + 1) } };
+    c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    c.border = thinBorder;
+  });
+
+  // Format teks (@) untuk kolom ID & HP agar tidak berubah jadi notasi ilmiah
+  const textCols = [2, 3, 4, 5, 6, 18];
+  const centerCols = [1, 10, 11, 12, 13, 15];
+  const wrapCols = [28];
+
+  rows.forEach((vals, rIdx) => {
+    const rowNum = rIdx + 2;
+    const row = ws.getRow(rowNum);
+    row.height = 22;
+    const bg = rIdx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+    vals.forEach((v, cIdx) => {
+      const col = cIdx + 1;
+      const cell = row.getCell(col);
+      cell.value = textCols.includes(col) ? String(v ?? '') : v;
+      if (textCols.includes(col)) cell.numFmt = '@';
+      cell.font = { size: 10, name: 'Calibri', color: { argb: 'FF1E293B' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+      cell.alignment = {
+        horizontal: centerCols.includes(col) ? 'center' : 'left',
+        vertical: 'middle',
+        wrapText: wrapCols.includes(col),
+      };
+      cell.border = thinBorder;
+    });
+  });
+
+  // Siapkan baris kosong berformat teks & dropdown untuk input baru
+  const maxInputRow = Math.max(rows.length + 1, isTemplate ? 101 : rows.length + 50);
+  const dropdowns = {
+    10: '"L,P"',
+    11: '"WNI,WNA"',
+    12: '"Islam,Kristen,Katolik,Hindu,Buddha,Konghucu"',
+    14: '"Anak Kandung,Anak Tiri,Anak Angkat"',
+    15: '"1,2,3,4"',
+    20: '"Masih Hidup,Meninggal Dunia,Tidak Diketahui"',
+    23: '"Masih Hidup,Meninggal Dunia,Tidak Diketahui"',
+    25: '"Sama dengan Ayah Kandung,Sama dengan Ibu Kandung,Lainnya"',
+  };
+  for (let r = 2; r <= maxInputRow; r++) {
+    textCols.forEach((c) => { ws.getCell(r, c).numFmt = '@'; });
+    Object.entries(dropdowns).forEach(([c, list]) => {
+      ws.getCell(r, Number(c)).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: [list],
+      };
+    });
+  }
+
+  ws.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: Math.max(rows.length + 1, 2), column: headers.length },
+  };
+
+  return wb;
+}
+
+async function downloadSantriTemplate() {
+  const m = state.madrasah;
+  const headers = getSantriExcelHeaders();
+  const sample = [
+    1, m.nsdt, '262701099', '0123456789', '3209000000000001', '3209000000000002', 'Contoh Nama Santri',
+    'Cirebon', '12 Maret 2019', 'L', 'WNI', 'Islam',
+    '1', 'Anak Kandung', '1', '15 Juli 2026',
+    '-', '081234567890', 'Nama Ayah', 'Masih Hidup', 'Wiraswasta',
+    'Nama Ibu', 'Masih Hidup', 'Ibu Rumah Tangga', 'Sama dengan Ayah Kandung', 'Nama Ayah',
+    'Rp 1.000.000 - Rp 2.000.000', 'Bojong Wetan, Jamblang, Cirebon'
+  ];
+
+  if (typeof ExcelJS !== 'undefined') {
+    const wb = await buildStyledSantriWorkbook('Template_Santri', headers, [sample], true);
+    await saveExcelJsWorkbook(wb, 'template-data-santri-emis-28kolom.xlsx');
+  } else {
+    const ws = XLSX.utils.aoa_to_sheet([headers, sample]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Template_Santri');
+    XLSX.writeFile(wb, 'template-data-santri-emis-28kolom.xlsx');
+  }
+  showToast('Template Excel santri (28 kolom, header berwarna & freeze s.d. Nama) berhasil diunduh');
+}
+
+async function exportSantriExcel() {
+  const m = state.madrasah;
+  const list = getFilteredSantriList();
+  const headers = getSantriExcelHeaders();
+  const rows = list.map((s, idx) => {
+    const tp = splitTTL(s.ttl || '');
+    return [
+      idx + 1, m.nsdt, s.nis || '', s.nisn || '', s.nik || '', s.noKk || '', s.nama || '',
+      tp.tempat, tp.tgl, s.jk || 'L', s.kewarganegaraan || 'WNI', s.agama || 'Islam',
+      s.anakKe || '1', s.statusKeluarga || 'Anak Kandung', s.kelas || '1', s.tglMasuk || '',
+      s.asalSekolah || '-', s.noHp || '', s.ortu || '', s.statusAyah || 'Masih Hidup', s.pekerjaanOrtu || '',
+      s.namaIbu || '', s.statusIbu || 'Masih Hidup', s.pekerjaanIbu || '', s.statusWali || 'Sama dengan Ayah Kandung', s.namaWali || s.ortu || '',
+      s.penghasilanOrtu || '', s.alamatOrtu || ''
+    ];
+  });
+  const fname = `data-santri-${m.nama.replace(/\s+/g, '_').toLowerCase()}.xlsx`;
+
+  if (typeof ExcelJS !== 'undefined') {
+    const wb = await buildStyledSantriWorkbook('Data_Santri', headers, rows, false);
+    await saveExcelJsWorkbook(wb, fname);
+  } else {
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Data_Santri');
+    XLSX.writeFile(wb, fname);
+  }
+  showToast('Data santri berhasil diekspor ke Excel (freeze s.d. Nama)');
+}
+
+async function downloadNilaiTemplate() {
+  const list = getVisibleStudents();
+  const isAuto = ui.gradeMode === 'auto';
+  const headers = ['NIS', 'Nama'];
+  SUBJECTS.forEach((sub) => {
+    if (isAuto) headers.push(`${sub.id}_tugas`, `${sub.id}_harian`, `${sub.id}_uts`, `${sub.id}_uas`);
+    else headers.push(`${sub.id}_direct`);
+  });
+  const rows = list.map((s) => {
+    const cols = [s.nis, s.nama || ''];
+    SUBJECTS.forEach((sub) => {
+      const g = s.grades?.[ui.sem]?.[sub.id] || { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+      if (isAuto) cols.push(g.tugas ?? 0, g.harian ?? 0, g.uts ?? 0, g.uas ?? 0);
+      else cols.push(g.direct ?? calcFinalScore(s, ui.sem, sub.id));
+    });
+    return cols;
+  });
+  const fname = `template-nilai-sem${ui.sem}-${ui.gradeMode}.xlsx`;
+
+  if (typeof ExcelJS !== 'undefined') {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Nilai', {
+      views: [{ state: 'frozen', xSplit: 2, ySplit: 1, topLeftCell: 'C2', activeCell: 'C2' }],
+    });
+    ws.columns = headers.map((h, i) => ({
+      header: h,
+      width: i === 0 ? 15 : i === 1 ? 28 : Math.max(13, h.length + 3),
+    }));
+    const border = {
+      top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    };
+    const hRow = ws.getRow(1);
+    hRow.height = 30;
+    headers.forEach((_, idx) => {
+      const c = hRow.getCell(idx + 1);
+      c.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
+      c.fill = {
+        type: 'pattern', pattern: 'solid',
+        fgColor: { argb: idx < 2 ? 'FF065F46' : 'FF0B4A7A' },
+      };
+      c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      c.border = border;
+    });
+    rows.forEach((vals, rIdx) => {
+      const row = ws.getRow(rIdx + 2);
+      row.height = 22;
+      const bg = rIdx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+      vals.forEach((v, cIdx) => {
+        const c = row.getCell(cIdx + 1);
+        c.value = cIdx === 0 ? String(v ?? '') : v;
+        if (cIdx === 0) c.numFmt = '@';
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+        c.alignment = { horizontal: cIdx === 1 ? 'left' : 'center', vertical: 'middle' };
+        c.border = border;
+      });
+    });
+    ws.autoFilter = {
+      from: { row: 1, column: 1 },
+      to: { row: Math.max(rows.length + 1, 2), column: headers.length },
+    };
+    await saveExcelJsWorkbook(wb, fname);
+  } else {
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Nilai');
+    XLSX.writeFile(wb, fname);
+  }
+  showToast('Template Excel nilai berhasil diunduh (freeze s.d. Nama)');
+}
+Cara membuka kunci geser (unfreeze): karena kode di atas hanya memakai Freeze Panes standar (bukan Protect Sheet), Anda selalu bisa mengedit semua sel dan melepas pembekuan kapan saja lewat:
+
+Microsoft Excel: tab View → Freeze Panes → Unfreeze Panes (bahasa Indonesia: Tampilan → Bekukan Panel → Batalkan Pembekuan Panel).
+
+Google Sheets: View → Freeze → No rows & No columns.
+
+LibreOffice Calc: View → hilangkan centang Freeze Rows and Columns.
+
+2. Hasil Audit Lengkap Data_Santri_Lengkap_Aplikasi (2).xlsx
+Total 84 baris di bawah header: 70 baris bernamakan (Kelas 1: 12, Kelas 2: 14, Kelas 3: 22, Kelas 4: 22), 6 baris kosong penuh, dan 8 baris parsial tanpa nama (baris Excel 78–85 hanya berisi Kelas = 4, sebagian INDONESIA, CIREBON, ISLAM, ANAK KANDUNG). Kolom NISN, WI, No Handphone, Status Ayah Kandung, Status Ibu Kandung, Status Wali, Nama Wali, Pekerjaan Orang Tua, dan Alamat Orang Tua masih kosong pada seluruh 70 baris bernama; NIS baru terisi di Kelas 1 (12 baris).
+
+NIK bermasalah (5 baris):
+
+Baris Excel 3 (Kls 1, ABIBI): tanda petik di depan ('3209400711170001, 16 digit)
+
+Baris Excel 9 (Kls 1, DIFNI ASHALIA): 18 digit (320940404501180001)
+
+Baris Excel 39 (Kls 3, NAJMA NURHAIBA): kosong
+
+Baris Excel 41 (Kls 3, ABDUL GOFAR): karakter [ di tengah (32094007[05150001, 16 digit)
+
+Baris Excel 56 (Kls 4, RAGGA SAPUTRA): kosong
+
+Nama / NIK duplikat yang perlu diverifikasi (3 pasang):
+
+ASILA H AYUDIA INARA (Kls 3, baris 44) & ASILAH AYUDIA INARA (Kls 4, baris 64) — NIK sama: 3209406704150002 (Ayah: MUHAMAD SUGITO, Ibu: NURLAELAH)
+
+MOKHAMAD HAMZAH (Kls 4, baris 74 & 77) — NIK sama: 3209403006150002 (Ayah: RUDI HARTONO, Ibu: SRI SUGIANA / SRI SUGIANAH)
+
+TALITA SARI (Kls 4, baris 60 & 75) — Ayah: PRIYATNO, Ibu: ATIKA SARI, namun NIK berbeda 1 digit (3174084209150008 vs 3174084209151008)
+
+Salah ketik / format tidak seragam:
+
+Tanggal Lahir: baris 2 (01 SEPEMBER 2017), baris 17 (23 FEBUARI 2017), baris 18 (08 FEBUARI 2017), baris 21 (06 N0VEMBER 2017 pakai angka nol), baris 56 (kosong bersama Agama), baris 57 (02 FEBRUARI2013 tanpa spasi), dan baris 65 (03 SEPTEMBER 2014ISLAM dengan teks agama menempel dan kolom Agama kosong).
+
+Kolom lain: Jenis Kelamin ada [PEREMPUAN serta spasi di akhir; Status dalam Keluarga ada ANALK KANDUNG ; Tanggal Masuk bercampur antara datetime Excel (2026-07-15 00:00:00, 2025-07-15 00:00:00) dan teks (15 JULI 2026).
+
+Balas saja “lanjut buat filenya” — pada giliran berikutnya saya akan langsung membuat dan melampirkan:
+
+Template_Data_Santri_MDTU_Ar_Rasyid_28Kolom.xlsx (kosong siap isi + 1 baris contoh + sheet Petunjuk_Pengisian, header berwarna, freeze di H2 s.d. kolom Nama),
+
+Data_Santri_MDTU_Ar_Rasyid_28Kolom_Rapi.xlsx (70 data sudah dipetakan & dirapikan + sheet Catatan_Cek_Data, freeze di H2), dan
+
+e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html (versi aplikasi HTML yang tombol download-nya sudah memakai kode ExcelJS di atas).
+
+
+Convert to PDF
+lanjut buat filenya dan tambahkan juga untuk biodata dan lainnya margin sebelah kiri lebih diperlebar untuk penjilidan
+
+Dua file Excel sudah selesai dibuat (termasuk pelebaran margin kiri cetak 1,0 inci / ±2,54 cm untuk penjilidan, header berwarna, dan freeze panes di sel H2 tanpa proteksi sehingga bebas di-unfreeze).
+
+1. File yang Sudah Selesai Dibuat
+Template_Data_Santri_MDTU_Ar_Rasyid_28Kolom.xlsx
+
+Sheet Template_Santri: 28 kolom persis sesuai header upload aplikasi (No s.d. Alamat Lengkap), 4 warna kelompok kolom (Hijau Tua A–F, Hijau Emerald G–N, Biru Tua O–R, Abu Gelap S–AB), 1 baris contoh (Contoh Nama Santri pada baris 2), baris 3–151 siap isi lengkap dengan dropdown (JK, Kewarganegaraan, Agama, Status Keluarga, Kelas, Status Ayah/Ibu/Wali), format teks @ pada NSDT/NIS/NISN/NIK/No KK/No HP, AutoFilter, freeze panes di H2, serta pengaturan cetak Landscape fit to 1 page wide dengan judul baris 1 berulang dan margin kiri 1,0 inci.
+
+Sheet Petunjuk_Pengisian: panduan format kolom, pengingat hapus/timpa baris contoh sebelum upload, cara unfreeze, dan keterangan margin penjilidan.
+
+XLSX icon
+Template_Data_Santri_MDTU_Ar_Rasyid_28Kolom
+ XLSX 
+Data_Santri_MDTU_Ar_Rasyid_28Kolom_Rapi.xlsx
+
+Sheet Data_Santri: 70 santri bernamakan hasil pemetaan dari Data_Santri_Lengkap_Aplikasi (2).xlsx + 50 baris kosong siap tambah, freeze panes di H2 (bebas di-unfreeze), AutoFilter, dropdown, format teks @, dan margin kiri cetak 1,0 inci. Baris kuning muda menandai dugaan duplikat dan sel amber menandai data kosong/perlu cek.
+
+Sheet Catatan_Cek_Data: rangkuman 100 perbaikan otomatis (tanda petik/[ pada NIK, typo bulan tanggal lahir, penyeragaman JK/Agama/WNI, dll.), 6 baris (3 pasang) dugaan duplikat, 4 catatan masalah/ketidaklengkapan data, serta 8 baris parsial tanpa nama yang dikecualikan.
+
+XLSX icon
+Data_Santri_MDTU_Ar_Rasyid_28Kolom_Rapi
+Data_Santri
+Catatan_Cek_Data
+A	B	C	D	E	F	G	H	I	J	K	L	M	N	O	P	Q	R	S	T	U	V	W	X	Y	Z	AA	AB
+1	No	NSDT / Lembaga	NIS Lokal	NISN	NIK	No KK	Nama Lengkap Santri	Tempat Lahir	Tanggal Lahir	Jenis Kelamin	Kewarganegaraan	Agama	Anak Ke	Status Dalam Keluarga	Tingkat / Kelas	Tanggal Masuk	Asal Sekolah	No HP	Nama Ayah Kandung	Status Ayah	Pekerjaan Ayah	Nama Ibu Kandung	Status Ibu	Pekerjaan Ibu	Status Wali	Nama Wali	Penghasilan Ortu/Wali	Alamat Lengkap
+2	1	311232092224	262740001		3209404109170001		AULIA NURJANAH	Cirebon	1 September 2017	P	WNI	Islam	1	Anak Kandung	1	15 Juli 2026			JAJA			NURATI						
+3	2	311232092224	262740002		3209400711170001		ABIBI	Cirebon	7 November 2017	L	WNI	Islam	1	Anak Kandung	1	15 Juli 2026			FIRMANSYAH			DIAN NOVITA						
+4	3	311232092224	262740003		3209401501210001		ANASYA ADRENA	Cirebon	3 Desember 2017	P	WNI	Islam	2	Anak Kandung	1	15 Juli 2026			MULYONO			SUAENI						
+5	4	311232092224	262740004		3209406210170003		AUDREY SHAFANA	Cirebon	22 Oktober 2017	P	WNI	Islam	3	Anak Kandung	1	15 Juli 2026			DEDI SUPRIYADI			SRI RATNA LESTARI						
+6	5	311232092224	262740005		3209406706240001		AVIQA ANGGREANI SAPUTRI	Cirebon	19 Maret 2018	P	WNI	Islam	3	Anak Kandung	1	15 Juli 2026			AGUS SUPARMAN			SUSILAWATI						
+7	6	311232092224	262740006		3209404908160002		CAISYAH SILVANA	Cirebon	9 Agustus 2016	P	WNI	Islam	2	Anak Kandung	1	15 Juli 2026			WOWON			UMYANI						
+8	7	311232092224	262740007		3209406703180001		CANTIKA DEWI	Cirebon	27 Maret 2018	P	WNI	Islam	1	Anak Kandung	1	15 Juli 2026			CUKUP IMAN			EKA FITRIYANI						
+9	8	311232092224	262740008		320940404501180001		DIFNI ASHALIA	Cirebon	15 Januari 2018	P	WNI	Islam	3	Anak Kandung	1	15 Juli 2026			SAPRUDIN			WIDAWATI						
+10	9	311232092224	262740009		3209401503180003		INSAN KAMIL	Cirebon	15 Maret 2018	L	WNI	Islam	5	Anak Kandung	1	15 Juli 2026			TAUFIQURRAHMAN			YUNINGSIH						
+11	10	311232092224	262740010		3209406006170001		NABILAH AIRA	Cirebon	20 Juni 2017	P	WNI	Islam	2	Anak Kandung	1	15 Juli 2026			NURDI ROBI			ARWINA						
+12	11	311232092224	262740011		3209405409170003		PUTRI AYU LESTARI	Cirebon	14 September 2017	P	WNI	Islam	1	Anak Kandung	1	15 Juli 2026			DEDE NURDIANINGSIH			TITIAN DIAN PRAMESTI						
+13	12	311232092224	262740012		3209406109170001		SISKA FIRANTY	Cirebon	21 September 2017	P	WNI	Islam	3	Anak Kandung	1	15 Juli 2026			IMAM SARIMAN			CARIAH						
+14	13	311232092224			3209402205170003		MUHAMMAD KHAIRIY ALFARIZI	Cirebon	22 Mei 2017	L	WNI	Islam	3	Anak Kandung	2	15 Juli 2025			NANA SURANA			ERWATI						
+15	14	311232092224			3209402302170001		BAGAS ALAUDIN	Cirebon	23 Februari 2017	L	WNI	Islam	3	Anak Kandung	2	15 Juli 2025			STRIONO			WIDIYANTI						
+16	15	311232092224			3209404802170003		MUHAMAD FAREL ARDIANSYAH	Cirebon	8 Februari 2017	L	WNI	Islam	2	Anak Kandung	2	15 Juli 2025			NURYADI			RINI ANITA						
+17	16	311232092224			3209202110140004		A YOGA YUDA PERKASA	Cirebon	21 Oktober 2014	L	WNI	Islam	2	Anak Kandung	2	15 Juli 2025						ASIH						
+18	17	311232092224			3209402611170002		MUHAMMAD ABIANSYAH	Cirebon	26 November 2017	L	WNI	Islam	3	Anak Kandung	2	15 Juli 2025			IWAN WIGUNANTO			WARSINI						
+19	18	311232092224			3209404611170001		ARSILA AULIA	Cirebon	6 November 2017	P	WNI	Islam	1	Anak Kandung	2	15 Juli 2025			EDI			SUMIATI						
+20	19	311232092224			3209407009160001		AIRA NURFATIKHA	Cirebon	30 September 2016	P	WNI	Islam	2	Anak Kandung	2	15 Juli 2025			DAIMAN			ROSIDA						
+21	20	311232092224			3209402204170002		KEVIN BAKTIAR	Cirebon	22 April 2017	L	WNI	Islam	2	Anak Kandung	2	15 Juli 2025			M. AMIN			NURHAYANTI						
+22	21	311232092224			3209405004170003		SYLVIANA	Cirebon	10 April 2017	P	WNI	Islam	3	Anak Kandung	2	15 Juli 2025			CARNITA			BAENA						
+23	22	311232092224			3209401105160001		ADE ALVIANA	Cirebon	11 Mei 2016	L	WNI	Islam	2	Anak Kandung	2	15 Juli 2025			AKUN			WURSI						
+24	23	311232092224			3209401205160002		RIZKY DWI CAHYO	Cirebon	12 Mei 2016	L	WNI	Islam	2	Anak Kandung	2	15 Juli 2025			EKO SUPRIYANTO			SITI RODIYAH						
+25	24	311232092224			3209405311160001		SEKAR KEMUNING	Cirebon	13 November 2016	P	WNI	Islam	3	Anak Kandung	2	15 Juli 2025			AAN SUWANTO			WARSUTI						
+26	25	311232092224			3209404906160001		PUTRI RAHAYU	Cirebon	9 Juni 2016	P	WNI	Islam	1	Anak Kandung	2	15 Juli 2025			HENDRO			ERNI						
+27	26	311232092224			3209401107180003		ISNAEN	Cirebon	11 Juli 2016	L	WNI	Islam	3	Anak Kandung	2	15 Juli 2025						SANTI						
+28	27	311232092224			3209405502160000		ADIBA SAKILA	Cirebon	15 Februari 2016	P	WNI	Islam	3	Anak Kandung	3				KARSITA			KUSRI						
+29	28	311232092224			3209402704160000		AZZAM ALHASIM	Cirebon	27 Januari 2016	L	WNI	Islam	2	Anak Kandung	3				ANEGI			ERAWATI						
+30	29	311232092224			3209400802160001		KELANA	Cirebon	8 Februari 2016	L	WNI	Islam	3	Anak Kandung	3							RANIAH						
+31	30	311232092224			3209255510140003		INDAH	Cirebon	15 Oktober 2014	P	WNI	Islam	2	Anak Kandung	3				ABADI									
+32	31	311232092224			3209406301160001		ADIBA SHAKLA ATMARINI	Cirebon	23 Januari 2016	P	WNI	Islam	2	Anak Kandung	3				WARSINA			RATINA						
+33	32	311232092224			3209401401150003		ERLAN QYANU	Cirebon	14 Januari 2015	L	WNI	Islam	1	Anak Kandung	3				SUHERLANI			TARYATI						
+34	33	311232092224			3209404903160001		TITIAN DIAN PRAMESTI	Cirebon	9 Maret 2016	P	WNI	Islam	1	Anak Kandung	3							DEDE NURDIANINGSIH						
+35	34	311232092224					NAJMA NURHAIBA	Cirebon	5 Agustus 2015	P	WNI	Islam	2	Anak Kandung	3				UMAR			SARIAH						
+36	35	311232092224			3209184507160003		ZASKIA NAFISA AKHZZA	Cirebon	5 Juli 2016	P	WNI	Islam	1	Anak Kandung	3				DWI ROHANI									
+37	36	311232092224			3209400705150001		ABDUL GOFAR	Cirebon	7 Mei 2015	L	WNI	Islam	3	Anak Kandung	3				AKHMAD SOLEH			SUERMI						
+38	37	311232092224			3209406109160001		NIRMALA	Cirebon	21 September 2016	P	WNI	Islam	2	Anak Kandung	3				SAMBANG			ROKANI						
+39	38	311232092224			3209405702160001		ZAHRA ASYFAH	Cirebon	17 Februari 2016	P	WNI	Islam	2	Anak Kandung	3				SURNADI			SAPUAH						
+40	39	311232092224			3209406704150002		ASILA H AYUDIA INARA	Cirebon	27 April 2015	P	WNI	Islam	1	Anak Kandung	3				MUHAMAD SUGITO			NURLAELAH						
+41	40	311232092224			3209405503160002		AISYAH	Cirebon	15 Maret 2016	P	WNI	Islam	3	Anak Kandung	3							SITI MAESAROH						
+42	41	311232092224			3209405912150001		ASTI ERLINA ARTANTI	Cirebon	19 Desember 2015	P	WNI	Islam	2	Anak Kandung	3				SUDARSONO SAAL SAPUTRA			ETI KOLAELA						
+43	42	311232092224			3209406001160001		NADHILA ZAKIYAHTUL PRIBADI	Cirebon	20 Januari 2016	P	WNI	Islam	3	Anak Kandung	3							KUNIAH						
+44	43	311232092224			3209405005160003		GENDIS MASAYU	Cirebon	10 Mei 2016	P	WNI	Islam	2	Anak Kandung	3				SUGIANTO			UMYANI						
+45	44	311232092224			3209404208150001		SHAFANA NUR FATIMAH	Cirebon	2 Agustus 2015	P	WNI	Islam	1	Anak Kandung	3				SAHID KELANA			DESI AYU NINGSIH						
+46	45	311232092224			3209406203160001		ANINDYA PUTRI	Cirebon	22 Maret 2016	P	WNI	Islam	2	Anak Kandung	3				ARIES HANDOKO			NIKE SUGIHESTI						
+47	46	311232092224			3209404406150002		MUHAMMAD AZHAR	Cirebon	4 Juni 2015	L	WNI	Islam	1	Anak Kandung	3							LIA HERLIANA						
+48	47	311232092224			3209400909140001		RAKHMAT HIDAYAH	Cirebon	9 September 2014	L	WNI	Islam	5	Anak Kandung	3				CARIDA			SOLIKHA						
+49	48	311232092224			3209402704160002		AFNAN ALSIHAM	Cirebon	27 April 2016	L	WNI	Islam	1	Anak Kandung	3				ANEGI			ERWATI						
+50	49	311232092224					RAGGA SAPUTRA				WNI				4													
+51	50	311232092224			3209400202130001		ARGA MUKYI	Cirebon	2 Februari 2013	L	WNI	Islam	3	Anak Kandung	4				DULKARIM			ANIS						
+52	51	311232092224			3209402401150001		MOHAMMAD AZAM AZHARI	Cirebon	24 Januari 2015	L	WNI	Islam	1	Anak Kandung	4				SURYO			SITI MARYAM						
+53	52	311232092224			3209403004150002		HAIKAL	Cirebon	30 April 2015	L	WNI	Islam	1	Anak Kandung	4				HIDAYAT SAPUTRA			AAN ANILA						
+54	53	311232092224			3174084209150008		TALITA SARI	Cirebon	2 September 2015	P	WNI	Islam	1	Anak Kandung	4				PRIYATNO			ATIKA SARI						
+55	54	311232092224			3209400209150001		M.RAJALILATIF AL KOMANTO	Cirebon	2 September 2015	L	WNI	Islam	1	Anak Kandung	4				KUMANTO			YANA SUMIYANA						
+56	55	311232092224			3209401011140001		MOH.FERDIANSYAH	Cirebon	10 November 2014	L	WNI	Islam	2	Anak Kandung	4				WANEDI			SOFYANI						
+57	56	311232092224			3209404202150001		KAELANA AGUSTINA	Cirebon	2 Februari 2015	L	WNI	Islam	3	Anak Kandung	4				KUSMAEDI			YUSYANA						
+58	57	311232092224			3209406704150002		ASILAH AYUDIA INARA	Cirebon	27 April 2015	P	WNI	Islam	1	Anak Kandung	4				MUHAMAD SUGITO			NURLAELAH						
+59	58	311232092224			3209404309140001		QOISARA IZ AZRAH	Cirebon	3 September 2014	P	WNI	Islam	1	Anak Kandung	4				AKHAMAD FAUZI			FUTIKHA						
+60	59	311232092224			3209402211140002		UMAR	Cirebon	22 November 2014	L	WNI	Islam	2	Anak Kandung	4				SAMSURI			KARINA						
+61	60	311232092224			3209405711140001		VEGA AZZAHRA	Cirebon	17 November 2014	P	WNI	Islam	4	Anak Kandung	4				HARYONO			SAUNA						
+62	61	311232092224			3209401910140001		MOHAMMAD REYAN ADIENSAH	Cirebon	19 Oktober 2014	L	WNI	Islam	1	Anak Kandung	4				ADI CIPTADI			SARIAH						
+63	62	311232092224			3209406601150001		RANIYA KHUMAEROH	Cirebon	26 Januari 2015	P	WNI	Islam	2	Anak Kandung	4				SUWANDI			SRI ANI						
+64	63	311232092224			3203072606150000		ARDHANI RAMADHAN AHNAF	Cirebon	26 Juni 2015	L	WNI	Islam	2	Anak Kandung	4				KURNIAWAN			SANTI NUARI PERMANASARI						
+65	64	311232092224			3209405921500001		INES KHOERUNNISA	Cirebon	19 Februari 2015	P	WNI	Islam	2	Anak Kandung	4				MUHAMMAD SAID			NURLAELA						
+66	65	311232092224			6502071811140001		RAFA ALFARAZ PUTRA FIRDAUS	Malinau	18 November 2014	L	WNI	Islam	1	Anak Kandung	4				M.HENDRA FIRDAUS			NURIMANI FADZRIYANTI						
+67	66	311232092224			3209404805150001		NAYA DWI SAVINA	Cirebon	8 Mei 2015	P	WNI	Islam	2	Anak Kandung	4				CAUSI			SRI ARTINI						
+68	67	311232092224			3209403006150002		MOKHAMAD HAMZAH	Cirebon	30 Juni 2015	L	WNI	Islam	2	Anak Kandung	4				RUDI HARTONO			SRI SUGIANA						
+69	68	311232092224			3174084209151008		TALITA SARI	Cirebon	2 September 2015	P	WNI	Islam	1	Anak Kandung	4				PRIYATNO			ATIKA SARI						
+70	69	311232092224			3207101112140002		ZAKKY HADYAN BASYA	Ciamis	11 Desember 2014	L	WNI	Islam	2	Anak Kandung	4				JUHRI			TUTI ALAWIYAH						
+71	70	311232092224			3209403006150002		MOKHAMAD HAMZAH	Cirebon	30 Juni 2015	L	WNI	Islam	2	Anak Kandung	4				RUDI HARTONO			SRI SUGIANAH						
+72																												
+2. File HTML (e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html)
+Batas langkah alat pada giliran ini sudah tercapai tepat sebelum proses penyimpanan file HTML, sehingga e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html belum sempat dibuat dan saya belum mengklaim file tersebut sudah jadi. Seluruh titik perubahan di e_raport_mdtu_ar_rasyid_lengkap_final_import_excel.html sudah selesai saya petakan:
+
+Titik fungsi Excel yang akan diganti ke ExcelJS + fallback: downloadNilaiTemplate (baris 1501), downloadSantriTemplate (baris 3285), dan exportSantriExcel (baris 3303).
+
+Temuan margin cetak saat ini: pada CSS asli, @page memakai margin: 6mm; dan .a4-paper, .f4-paper saat cetak memakai padding: 3mm 4mm !important;, sehingga total margin kiri fisik baru 10 mm (1 cm) — terlalu sempit untuk jilid lakban/spiral/lubang binder.
+
+Cakupan dokumen yang ikut melebar otomatis jika CSS utama diperbarui:
+
+.a4-paper: Biodata, Sampul, Pedoman, Pindah/Keluar, Raport, Buku Induk, Cover Kelas, Daftar Hadir, Rekap Keuangan, Leger, Kartu Infaq, dan Kartu Ujian.
+
+.f4-paper: Surat Undangan, Daftar Hadir Orang Tua/Wali, dan SK Yayasan.
+
+Catatan halaman Biodata & lainnya: biodata (baris 1781) sudah memiliki pl-10 pr-6 (±10,6 mm kiri ekstra), pedoman (baris 1825) pl-12 pr-6, sampul (baris 1734) px-12, dan pindah (baris 1860) p-6. Dengan margin kiri cetak 24 mm (A4) / 25 mm (F4), jarak tepi kiri ke teks Biodata menjadi ±34,6 mm dan lebar tabel Daftar Hadir 31 tanggal (±630 px) tetap muat dalam lebar cetak A4 tersisa (176 mm ≈ 665 px).
+
+Kalau ingin langsung menerapkan sendiri sebelum file HTML jadi, ini blok CSS penjilidannya (menggantikan bagian .a4-paper, .f4-paper, @page, dan @media print yang lama):
+
+CSS
+/* Layar preview: margin kiri diperlebar untuk penjilidan */
+.a4-paper {
+  width: 210mm;
+  min-height: 297mm;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  padding: 10mm 10mm 10mm 24mm; /* Kiri 24mm */
+  margin: 0 auto;
+  box-sizing: border-box;
+  position: relative;
+  color: #000000;
+}
+
+.f4-paper {
+  width: 215mm;
+  min-height: 330mm;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  padding: 14mm 14mm 14mm 25mm; /* Kiri 25mm */
+  margin: 0 auto;
+  box-sizing: border-box;
+  position: relative;
+  color: #000000;
+}
+
+/* Cetak PDF: total margin kiri ±24mm (A4) / ±25mm (F4) */
+@page { size: A4 portrait; margin: 6mm 6mm 6mm 14mm; }
+@media print {
+  .a4-paper {
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    min-height: auto !important;
+    padding: 3mm 4mm 3mm 10mm !important; /* 14mm + 10mm = 24mm kiri */
+    page-break-inside: avoid;
+  }
+  .f4-paper {
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    min-height: auto !important;
+    padding: 4mm 8mm 4mm 11mm !important; /* 14mm + 11mm = 25mm kiri */
+    page-break-inside: avoid;
+  }
+}
+Balas "lanjut buat HTML" (dan kabari jika ingin margin kirinya beda dari 24 mm, misalnya 30 mm) supaya di giliran berikutnya saya langsung membuatkan file e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html lengkap dengan integrasi ExcelJS, freeze panes H2/C2, dan margin penjilidan di semua dokumen cetak.
+
+
+Convert to PDF
+lanjut buat HTML
+
+Maaf, batas pemanggilan alat pada giliran ini habis tepat sebelum proses penyimpanan file dijalankan, sehingga file e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html belum sempat dibuat atau disimpan. Dua file Excel dari giliran sebelumnya (Template_Data_Santri_MDTU_Ar_Rasyid_28Kolom.xlsx dan Data_Santri_MDTU_Ar_Rasyid_28Kolom_Rapi.xlsx) tetap tersedia.
+
+Seluruh titik kode dan perhitungan lebar tabel pada e_raport_mdtu_ar_rasyid_lengkap_final_import_excel.html sudah selesai saya periksa — dengan margin kiri A4 24 mm dan kanan 10 mm, lebar area isi tersisa 176 mm (≈ 665,2 px), sehingga dua tabel terlebar pun tetap muat tanpa terpotong:
+
+Tabel Absensi (kolom tetap 31 tanggal): 630 px (≈ 166,7 mm)
+
+Tabel Keuangan: 566 px (≈ 149,8 mm)
+
+Sambil menunggu Anda membalas untuk saya simpankan sebagai file utuh di giliran berikutnya, berikut 4 blok perubahan lengkap yang sudah siap langsung ditempel ke e_raport_mdtu_ar_rasyid_lengkap_final_import_excel.html:
+
+1. Tambahkan CDN ExcelJS (tepat di bawah Baris 28)
+Letakkan setelah tag <script src="...xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script> (SheetJS tetap dipertahankan untuk baca/import dan fallback saat offline). Versi stabil exceljs@4.4.0 tersedia di jsDelivr:
+
+HTML
+  <!-- ExcelJS (Export/Template Excel berformat: warna, freeze panes, dropdown, margin penjilidan) -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+2. Perlebar Margin Kiri Penjilidan (ganti di blok <style>, Baris 36–205)
+Ganti aturan .a4-paper, .f4-paper, @page, dan bagian .a4-paper, .f4-paper di dalam @media print dengan blok berikut (otomatis berlaku untuk Biodata — yang sudah memiliki pl-10 ekstra sehingga jarak tepi kiri ke teks menjadi ±34,6 mm — serta Sampul, Pedoman, Pindah, Raport, Buku Induk, Cover Kelas, Daftar Hadir, Keuangan, Leger, Kartu Infaq, Kartu Ujian, Undangan, dan SK Yayasan):
+
+CSS
+    /* Ukuran kertas A4 untuk preview & cetak (margin kiri 24mm untuk penjilidan) */
+    .a4-paper {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      padding: 10mm 10mm 10mm 24mm;
+      margin: 0 auto;
+      box-sizing: border-box;
+      position: relative;
+      color: #000000;
+    }
+
+    /* Ukuran kertas F4 (Folio) untuk Surat Undangan & SK Yayasan (margin kiri 25mm) */
+    .f4-paper {
+      width: 215mm;
+      min-height: 330mm;
+      background: #ffffff;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      padding: 14mm 14mm 14mm 25mm;
+      margin: 0 auto;
+      box-sizing: border-box;
+      position: relative;
+      color: #000000;
+    }
+Dan pada @page serta @media print:
+
+CSS
+    /* Aturan cetak PDF: total margin kiri 24mm (A4) / 25mm (F4) */
+    @page { size: A4 portrait; margin: 6mm 6mm 6mm 14mm; }
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print { display: none !important; }
+      #main-content { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
+      .print-zone { overflow: visible !important; padding: 0 !important; margin: 0 !important; }
+      .a4-paper {
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        width: 100% !important;
+        min-height: auto !important;
+        padding: 3mm 4mm 3mm 10mm !important; /* 14mm + 10mm = 24mm kiri */
+        page-break-inside: avoid;
+      }
+      .f4-paper {
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        width: 100% !important;
+        min-height: auto !important;
+        padding: 4mm 8mm 4mm 11mm !important; /* 14mm + 11mm = 25mm kiri */
+        page-break-inside: avoid;
+      }
+      .a4-full-page {
+        min-height: 271mm !important;
+        max-height: 277mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        overflow: hidden !important;
+      }
+      .doc-cover-page {
+        min-height: 272mm !important;
+        max-height: 278mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+      }
+      .doc-table-compact tbody tr {
+        height: 18px !important;
+      }
+      .a4-paper.page-break,
+      .f4-paper.page-break {
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+      .f4-paper:last-child,
+      .a4-paper:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+    }
+3. Ganti downloadNilaiTemplate (Baris 1501–1524)
+Tombol onclick="downloadNilaiTemplate()" di Baris 1425 tidak perlu diubah. Fungsi ini memakai freeze panes di C2 (baris 1 + kolom NIS & Nama, bebas di-unfreeze), format teks @ pada NIS, serta margin kiri cetak 1,0 inci:
+
+JavaScript
+    async function triggerExcelJsDownload(wb, filename) {
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function downloadNilaiTemplate() {
+      const list = getVisibleStudents();
+      const isAuto = ui.gradeMode === 'auto';
+      const headers = ['NIS', 'Nama'];
+      SUBJECTS.forEach((sub) => {
+        if (isAuto) headers.push(`${sub.id}_tugas`, `${sub.id}_harian`, `${sub.id}_uts`, `${sub.id}_uas`);
+        else headers.push(`${sub.id}_direct`);
+      });
+      const rows = list.map((s) => {
+        const cols = [String(s.nis || ''), s.nama || ''];
+        SUBJECTS.forEach((sub) => {
+          const g = s.grades?.[ui.sem]?.[sub.id] || { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+          if (isAuto) cols.push(g.tugas ?? 0, g.harian ?? 0, g.uts ?? 0, g.uas ?? 0);
+          else cols.push(g.direct ?? calcFinalScore(s, ui.sem, sub.id));
+        });
+        return cols;
+      });
+      const filename = `template-nilai-sem${ui.sem}-${ui.gradeMode}.xlsx`;
+
+      if (typeof ExcelJS === 'undefined') {
+        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Nilai');
+        XLSX.writeFile(wb, filename);
+        showToast('Template Excel nilai diunduh (mode standar/offline)');
+        return;
+      }
+
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Nilai', {
+        views: [{ state: 'frozen', xSplit: 2, ySplit: 1, showGridLines: true }],
+        pageSetup: {
+          paperSize: 9,
+          orientation: 'landscape',
+          fitToPage: true,
+          fitToWidth: 1,
+          fitToHeight: 0,
+          printTitlesRow: '1:1',
+          margins: { left: 1.0, right: 0.4, top: 0.5, bottom: 0.5, header: 0.25, footer: 0.25 }
+        }
+      });
+
+      const thin = { style: 'thin', color: { argb: 'FFCBD5E1' } };
+      const borderData = { top: thin, left: thin, bottom: thin, right: thin };
+      const borderHeader = { top: thin, left: thin, right: thin, bottom: { style: 'medium', color: { argb: 'FF022C22' } } };
+
+      const hRow = ws.addRow(headers);
+      hRow.height = 30;
+      headers.forEach((h, i) => {
+        const colIdx = i + 1;
+        const c = hRow.getCell(colIdx);
+        c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+        c.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: colIdx <= 2 ? 'FF065F46' : (colIdx % 2 === 0 ? 'FF0B4A7A' : 'FF047857') }
+        };
+        c.alignment = { horizontal: 'center', vertical: 'center', wrapText: true };
+        c.border = borderHeader;
+        ws.getColumn(colIdx).width = colIdx === 1 ? 16 : (colIdx === 2 ? 28 : 13);
+      });
+
+      rows.forEach((rVals, rIdx) => {
+        const row = ws.addRow(rVals);
+        row.height = 20;
+        const bg = rIdx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+        rVals.forEach((_, i) => {
+          const colIdx = i + 1;
+          const c = row.getCell(colIdx);
+          c.font = { name: 'Calibri', size: 10, bold: colIdx === 2, color: { argb: 'FF1E293B' } };
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+          c.border = borderData;
+          c.alignment = { horizontal: colIdx === 2 ? 'left' : 'center', vertical: 'center' };
+          if (colIdx === 1) c.numFmt = '@';
+        });
+      });
+
+      ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, rows.length + 1), column: headers.length } };
+      await triggerExcelJsDownload(wb, filename);
+      showToast('Template Excel nilai berformat berhasil diunduh');
+    }
+4. Ganti downloadSantriTemplate & exportSantriExcel (Baris 3285–3323)
+Tombol di Baris 2943–2944 tidak perlu diubah. Helper ini menerapkan warna 4 kelompok header, format teks @ pada kolom ID/HP, dropdown, AutoFilter, freeze panes di H2 (tanpa proteksi), serta margin kiri cetak 1,0 inci:
+
+JavaScript
+    async function exportSantriWorkbookExcelJS({ sheetName, headers, rows, filename, isTemplate = false }) {
+      if (typeof ExcelJS === 'undefined') {
+        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+        XLSX.writeFile(wb, filename);
+        showToast(isTemplate ? 'Template santri diunduh (mode standar/offline)' : 'Data santri diekspor (mode standar/offline)');
+        return;
+      }
+
+      const widths28 = [
+        6, 19, 15, 15, 21, 21, 30, 17, 20, 14, 16, 13, 10, 22,
+        15, 19, 20, 17, 25, 16, 20, 25, 16, 20, 25, 25, 26, 38
+      ];
+      const textCols = new Set([2, 3, 4, 5, 6, 18]);
+      const centerCols = new Set([1, 10, 11, 12, 13, 15]);
+      const thin = { style: 'thin', color: { argb: 'FFCBD5E1' } };
+      const borderData = { top: thin, left: thin, bottom: thin, right: thin };
+      const borderHeader = { top: thin, left: thin, right: thin, bottom: { style: 'medium', color: { argb: 'FF022C22' } } };
+
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet(sheetName, {
+        views: [{ state: 'frozen', xSplit: 7, ySplit: 1, showGridLines: true }],
+        pageSetup: {
+          paperSize: 9,
+          orientation: 'landscape',
+          fitToPage: true,
+          fitToWidth: 1,
+          fitToHeight: 0,
+          printTitlesRow: '1:1',
+          margins: { left: 1.0, right: 0.4, top: 0.5, bottom: 0.5, header: 0.25, footer: 0.25 }
+        }
+      });
+
+      const hRow = ws.addRow(headers);
+      hRow.height = 36;
+      headers.forEach((_, i) => {
+        const colIdx = i + 1;
+        const color = colIdx <= 6 ? 'FF065F46' : (colIdx <= 14 ? 'FF047857' : (colIdx <= 18 ? 'FF0B4A7A' : 'FF334155'));
+        const c = hRow.getCell(colIdx);
+        c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: color } };
+        c.alignment = { horizontal: 'center', vertical: 'center', wrapText: true };
+        c.border = borderHeader;
+        ws.getColumn(colIdx).width = widths28[i] || 18;
+      });
+
+      rows.forEach((vals, rIdx) => {
+        const row = ws.addRow(vals.map((v, i) => (textCols.has(i + 1) ? String(v ?? '') : v)));
+        row.height = 22;
+        const isSample = isTemplate && rIdx === 0;
+        const bg = isSample ? 'FFECFDF5' : (rIdx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF');
+        vals.forEach((_, i) => {
+          const colIdx = i + 1;
+          const c = row.getCell(colIdx);
+          c.font = {
+            name: 'Calibri',
+            size: 10,
+            italic: isSample,
+            bold: !isTemplate && colIdx === 7,
+            color: { argb: isSample ? 'FF065F46' : 'FF1E293B' }
+          };
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+          c.border = borderData;
+          c.alignment = { horizontal: centerCols.has(colIdx) ? 'center' : 'left', vertical: 'center', wrapText: colIdx === 28 };
+          if (textCols.has(colIdx)) c.numFmt = '@';
+        });
+      });
+
+      const extraRows = isTemplate ? 150 : 50;
+      const startBlank = rows.length + 2;
+      const endBlank = Math.max(startBlank + extraRows - 1, isTemplate ? 151 : startBlank + extraRows - 1);
+      for (let r = startBlank; r <= endBlank; r++) {
+        const row = ws.getRow(r);
+        row.height = 21;
+        const bg = (r - 2) % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+        for (let colIdx = 1; colIdx <= 28; colIdx++) {
+          const c = row.getCell(colIdx);
+          c.font = { name: 'Calibri', size: 10, color: { argb: 'FF1E293B' } };
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+          c.border = borderData;
+          c.alignment = { horizontal: centerCols.has(colIdx) ? 'center' : 'left', vertical: 'center', wrapText: colIdx === 28 };
+          if (textCols.has(colIdx)) c.numFmt = '@';
+        }
+      }
+
+      const dropdowns = [
+        ['J', '"L,P"', 'Jenis Kelamin', 'Pilih L (Laki-laki) atau P (Perempuan)'],
+        ['K', '"WNI,WNA"', 'Kewarganegaraan', 'Pilih WNI atau WNA'],
+        ['L', '"Islam,Kristen,Katolik,Hindu,Buddha,Konghucu"', 'Agama', 'Pilih salah satu agama'],
+        ['N', '"Anak Kandung,Anak Tiri,Anak Angkat"', 'Status Dalam Keluarga', 'Pilih status anak dalam keluarga'],
+        ['O', '"1,2,3,4"', 'Tingkat / Kelas', 'Pilih kelas 1 sampai 4'],
+        ['T', '"Masih Hidup,Meninggal Dunia,Tidak Diketahui"', 'Status Ayah', 'Pilih status ayah kandung'],
+        ['W', '"Masih Hidup,Meninggal Dunia,Tidak Diketahui"', 'Status Ibu', 'Pilih status ibu kandung'],
+        ['Y', '"Sama dengan Ayah Kandung,Sama dengan Ibu Kandung,Lainnya"', 'Status Wali', 'Pilih hubungan wali santri']
+      ];
+      dropdowns.forEach(([col, formula, title, prompt]) => {
+        ws.dataValidations.add(`${col}2:${col}${endBlank}`, {
+          type: 'list',
+          allowBlank: true,
+          formulae: [formula],
+          showInputMessage: true,
+          promptTitle: title,
+          prompt,
+          errorStyle: 'information'
+        });
+      });
+
+      ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: isTemplate ? endBlank : Math.max(1, rows.length + 1), column: 28 } };
+      await triggerExcelJsDownload(wb, filename);
+      showToast(isTemplate ? 'Template Excel santri (28 kolom) berhasil diunduh' : 'Data santri berhasil diekspor ke Excel');
+    }
+
+    async function downloadSantriTemplate() {
+      const m = state.madrasah;
+      const headers = getSantriExcelHeaders();
+      const sample = [
+        1, m.nsdt, '262701099', '0123456789', '3209000000000001', '3209000000000002', 'Contoh Nama Santri',
+        'Cirebon', '12 Maret 2019', 'L', 'WNI', 'Islam',
+        1, 'Anak Kandung', '1', '15 Juli 2026',
+        '-', '081234567890', 'Nama Ayah', 'Masih Hidup', 'Wiraswasta',
+        'Nama Ibu', 'Masih Hidup', 'Ibu Rumah Tangga', 'Sama dengan Ayah Kandung', 'Nama Ayah',
+        'Rp 1.000.000 - Rp 2.000.000', 'Bojong Wetan, Jamblang, Cirebon'
+      ];
+      await exportSantriWorkbookExcelJS({
+        sheetName: 'Template_Santri',
+        headers,
+        rows: [sample],
+        filename: 'template-data-santri-emis-28kolom.xlsx',
+        isTemplate: true
+      });
+    }
+
+    async function exportSantriExcel() {
+      const m = state.madrasah;
+      const list = getFilteredSantriList();
+      const headers = getSantriExcelHeaders();
+      const rows = list.map((s, idx) => {
+        const tp = splitTTL(s.ttl || '');
+        return [
+          idx + 1, m.nsdt, s.nis || '', s.nisn || '', s.nik || '', s.noKk || '', s.nama || '',
+          tp.tempat, tp.tgl, s.jk || 'L', s.kewarganegaraan || 'WNI', s.agama || 'Islam',
+          s.anakKe || '1', s.statusKeluarga || 'Anak Kandung', s.kelas || '1', s.tglMasuk || '',
+          s.asalSekolah || '-', s.noHp || '', s.ortu || '', s.statusAyah || 'Masih Hidup', s.pekerjaanOrtu || '',
+          s.namaIbu || '', s.statusIbu || 'Masih Hidup', s.pekerjaanIbu || '', s.statusWali || 'Sama dengan Ayah Kandung', s.namaWali || s.ortu || '',
+          s.penghasilanOrtu || '', s.alamatOrtu || ''
+        ];
+      });
+      await exportSantriWorkbookExcelJS({
+        sheetName: 'Data_Santri',
+        headers,
+        rows,
+        filename: `data-santri-${m.nama.replace(/\s+/g, '_').toLowerCase()}.xlsx`,
+        isTemplate: false
+      });
+    }
+Kalau mau saya langsung menggabungkan seluruh perubahan tersebut ke file utuh e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html agar tinggal diunduh, cukup balas singkat "buat file HTML sekarang".
+
+
+Convert to PDF
+buat file HTML sekarang
+
+File HTML e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html (5.396 baris, 328.249 byte) sudah selesai dibuat dan siap dipakai.
+
+Ringkasan pembaruan yang sudah terpasang di dalam file:
+
+Integrasi ExcelJS (exceljs@4.4.0 via jsDelivr) + fallback SheetJS offline dengan try/catch:
+
+downloadNilaiTemplate(): header berwarna, format teks @ pada NIS, AutoFilter, freeze panes di C2 (baris 1 + kolom NIS & Nama, tanpa proteksi), serta pengaturan cetak Landscape fit to 1 page wide dengan judul baris 1 berulang dan margin kiri 1,0 inci (±2,54 cm).
+
+downloadSantriTemplate() & exportSantriExcel(): 28 kolom berwarna 4 kelompok, format teks @ pada NSDT/NIS/NISN/NIK/No KK/No HP, format angka 0 pada No & Anak Ke, 8 dropdown validasi, AutoFilter, freeze panes di H2 (tanpa proteksi), margin kiri cetak 1,0 inci, serta sheet tambahan Petunjuk_Pengisian khusus pada file template. (SheetJS tetap digunakan untuk baca/import file Excel sehingga alur upload yang ada tetap kompatibel.)
+
+Margin kiri penjilidan diperlebar untuk seluruh dokumen cetak & preview:
+
+A4 (.a4-paper): margin kiri 24 mm (kanan 10 mm, atas/bawah 9 mm saat cetak; @page 6mm 6mm 6mm 14mm + padding kiri 10mm). Berlaku untuk Raport, Buku Induk, Cover Kelas, Daftar Hadir, Rekap Keuangan, Leger, Kartu Infaq, Kartu Ujian, serta Kelengkapan Raport — termasuk Biodata (jarak tepi kiri ke teks menjadi ±34,6 mm), Sampul (±36,7 mm), Pedoman (±36,7 mm), dan Pindah/Keluar (±30,35 mm).
+
+F4 (.f4-paper): margin kiri 25 mm saat preview maupun cetak (14mm + 11mm), berlaku untuk Surat Undangan, Daftar Hadir Orang Tua/Wali, dan SK Yayasan.
+
+Pemeriksaan akhir: 5 tag <script> dan 1 tag <style> (33 blok CSS) seimbang, pemeriksaan keseimbangan tanda kurung/template literal pada kedua blok fungsi baru lolos tanpa error, dan fungsi import uploadSantriExcel tetap menggunakan pemilih sheet terbaik (pickBestSantriSheet) sehingga aman berdampingan dengan sheet Petunjuk_Pengisian.
+
+HTML icon
+e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi
+ HTML 
+
+Convert to PDF
+saat kirim link di WA kenapa preview gambar lama yang muncul?
+
+Penyebab utamanya adalah cache — WhatsApp menyimpan data preview (termasuk gambar) dari sebuah tautan agar tidak perlu mengambil ulang halaman setiap kali link itu dibagikan.
+
+Penyebab gambar lama masih muncul
+
+Cache di server WhatsApp/Meta: WhatsApp menyimpan cache berdasarkan URL yang persis sama, dan tidak ada batas waktu kedaluwarsa resmi — dalam praktiknya bisa bertahan dari 24–48 jam sampai beberapa minggu.
+
+Pesan lama tidak ikut berubah: Preview sudah tertanam di dalam riwayat pesan yang terlanjur terkirim, sehingga menghapus dan mengirim ulang link yang sama tetap menampilkan hasil cache server.
+
+Cache lokal di perangkat: Setiap HP juga menyimpan cache preview lokal untuk link yang pernah dibuka atau dikirim, sehingga tampilan bisa berbeda antar perangkat.
+
+URL gambar og:image masih sama: Kalau file gambar di server ditimpa dengan nama dan URL yang sama, crawler atau CDN masih berpotensi menyajikan versi lamanya.
+
+Cara mengatasinya
+
+Tambahkan parameter query di akhir link (paling ampuh): Tambahkan kode unik seperti ?v=2 atau ?update=2026, misalnya [https://domainkamu.com/halaman?v=2](https://domainkamu.com/halaman?v=2). Karena WhatsApp menyimpan cache per URL persis, link tersebut dianggap sebagai halaman baru sehingga preview akan diambil ulang.
+
+Ganti nama atau versi URL di tag og:image: Jika kamu memegang kode websitenya, ubah juga nilai og:image (misalnya gambar-baru.jpg atau preview.jpg?v=2) agar perubahan gambar lebih konsisten terdeteksi.
+
+Coba paksa baca ulang lewat Meta Sharing Debugger: WhatsApp tidak memiliki tool refresh resmi sendiri, tetapi kamu bisa mencoba memasukkan URL ke Sharing Debugger dari Meta for Developers lalu klik Scrape Again. Cara ini terkadang ikut memperbarui cache WhatsApp karena kesamaan infrastruktur Meta, meski tidak selalu dijamin berhasil karena dokumentasi WhatsApp sendiri tidak mengonfirmasinya.
+
+Gunakan pemendek URL (alternatif cepat): Jika kamu tidak ingin terlihat ada ?v=2 di link yang dibagikan, buat tautan baru lewat pemendek URL seperti Bitly atau TinyURL agar dianggap sebagai URL baru oleh WhatsApp.
+
+Uji di chat baru dan tunggu sebelum kirim: Tempel link di chat baru (misalnya chat ke nomor sendiri), lalu tunggu beberapa detik sampai preview muncul sebelum menekan kirim. Perlu diingat, menghapus cache aplikasi WhatsApp di HP (Android) hanya membersihkan cache lokal di perangkatmu sendiri dan tidak mengubah cache server untuk penerima lain.
+
+Jika pakai ?v=2 gambar baru tetap tidak muncul
+Pastikan file gambar dan tag Open Graph (og:) di HTML memenuhi syarat WhatsApp berikut:
+
+Ukuran file: Di bawah 600 KB (idealnya dikompres ke 100–300 KB agar aman dan cepat dimuat).
+
+Dimensi & rasio: Lebar minimal 300 px (rekomendasi 1200 × 630 px) dengan rasio lebar-ke-tinggi maksimal 4:1.
+
+Format & URL: Gunakan JPG atau PNG (hindari SVG), pakai satu tag og:image utama dengan URL absolut HTTPS yang bisa diakses publik tanpa login.
+
+Posisi tag HTML: Letakkan og:title, og:description, og:url, dan og:image di dalam <head> pada 300 KB pertama HTML secara statis (bukan baru ditambahkan lewat JavaScript setelah halaman dimuat).
+
+Kalau setelah ditambahkan ?v=2 gambar barunya masih tidak mau tampil atau malah jadi teks saja, halaman web itu dibuat pakai platform atau framework apa? Biar bisa sekalian dibantu cek pengaturan tag Open Graph-nya.
+
+
+Convert to PDF
+bisakah jangan memunculkan gambar saja ettapi cuplikan tampilan awal
+
+Bisa secara visual, tetapi tidak secara live (interaktif). WhatsApp hanya membaca tag Open Graph statis (og:title, og:description, og:image, dan og:url) dari halaman web, bukan merender halaman HTML/JavaScript secara langsung di dalam balon chat. Jadi, supaya muncul cuplikan tampilan awal aplikasi/website kamu (bukan sekadar logo atau poster statis), gambar yang dipasang di og:image harus berupa tangkapan layar (screenshot) halaman awal.
+
+Ada tiga cara yang bisa kamu pilih sesuai kebutuhan:
+
+1. Screenshot Manual Tampilan Awal (Paling Stabil & Direkomendasikan)
+Cara ini paling aman untuk web app atau halaman beranda karena gambar selalu siap diambil crawler WhatsApp tanpa risiko timeout:
+
+Buka tampilan awal websitemu di browser pada rasio lanskap sekitar 1,91:1 (ukuran ideal 1200 × 630 px).
+
+Ambil tangkapan layar area awal (hero/halaman utama) yang paling mewakili aplikasimu.
+
+Simpan sebagai JPG (kualitas sekitar 80–85%) agar ukuran file berada di bawah batas 600 KB WhatsApp — biasanya ukurannya bisa turun di bawah 200 KB supaya tidak terkompres berlebihan atau gagal dimuat.
+
+Unggah gambar itu ke folder publik hosting (misalnya /preview-awal.jpg), lalu pastikan tag berikut berada di dalam <head> (300 KB pertama HTML):
+
+HTML
+<meta property="og:title" content="Nama Aplikasi" />
+<meta property="og:description" content="Cuplikan singkat tentang isi atau fungsi utama halaman." />
+<meta property="og:url" content="https://domainkamu.com/" />
+<meta property="og:image" content="https://domainkamu.com/preview-awal.jpg?v=1" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+Pastikan URL og:image memakai HTTPS absolut dan dapat diakses publik tanpa login, serta og:title dan og:description tidak kosong agar kartu preview tampil lengkap dengan teks cuplikan, bukan gambar saja.
+
+Kalau suatu saat tampilan awal aplikasimu berubah, perbarui file gambarnya dan naikkan angka versinya (?v=2) pada tag og:image maupun link yang kamu bagikan ke WA agar cache lama terlewati.
+
+2. Screenshot Otomatis via API (Kalau Tampilan Awal Sering Berubah)
+Kalau kamu tidak mau ambil screenshot manual setiap kali ada pembaruan halaman, kamu bisa mengarahkan og:image ke layanan screenshot API seperti Microlink yang membuka URL kamu di browser sungguhan lalu mengirim balik tangkapan layarnya sebagai gambar:
+
+HTML
+<meta
+  property="og:image"
+  content="https://api.microlink.io/?url=https%3A%2F%2Fdomainkamu.com%2F&screenshot=true&meta=false&embed=screenshot.url&screenshot.type=jpeg&screenshot.quality=80&viewport.width=1200&viewport.height=630"
+/>
+Ganti domainkamu.com dengan alamat websitemu (dalam format URL-encoded, misalnya https%3A%2F%2F...). Beberapa hal yang perlu diperhatikan:
+
+Cache & jeda awal: Gambar hasil tangkapan otomatis biasanya di-cache selama 24 jam, namun pengambilan pertama (cold capture) memakan waktu beberapa detik sehingga berisiko terlewat oleh crawler WhatsApp. Uji dulu dengan menempelkan link di chat ke nomor sendiri dan tunggu sekitar 10 detik sebelum menekan kirim.
+
+Halaman yang dikunci login: Layanan screenshot publik tidak bisa menangkap tampilan di balik halaman login tanpa penerusan session cookie/token, jadi tetap cocokkan URL dengan halaman landing publik.
+
+3. Mengatur Agar Tampil Thumbnail Kecil + Teks Cuplikan (Bukan Gambar Besar)
+Jika maksudmu adalah mengurangi dominasi gambar besar dan lebih menonjolkan judul/deskripsi halaman, WhatsApp memilih tata letak preview berdasarkan lebar og:image:
+
+Di bawah 100 px: Tanpa gambar (cuplikan teks saja).
+
+100–300 px: Thumbnail kecil di samping teks judul dan deskripsi (jika ingin tetap aman untuk Meta/Facebook juga, gunakan minimal 200 × 200 px).
+
+300 px ke atas: Gambar besar selebar kartu di atas teks.
+
+Saya belum bisa membaca langsung isi sumber Aplikasi Pembelajaran yang terlampir di notebook kamu saat ini—kalau kamu bagikan potongan <head> / index.html, framework yang dipakai (misalnya HTML biasa, React/Vite, Next.js, atau Google Apps Script), atau link web-nya, saya bisa langsung bantu tuliskan tag meta yang pas.
+
+
+Convert to PDF
+https://arrasyidbusiness.github.io/eraportmdtu/
+
+Saya tidak bisa mengakses halaman [https://arrasyidbusiness.github.io/eraportmdtu/](https://arrasyidbusiness.github.io/eraportmdtu/) secara langsung, jadi saya belum bisa memeriksa isi tag <head>, gambar, atau file HTML yang sedang aktif di sana (maupun isi sumber Aplikasi Pembelajaran di notebook kamu).
+
+Karena alamat tersebut menggunakan GitHub Pages tipe project site (memiliki sub-path /eraportmdtu/), berikut tag Open Graph yang bisa langsung kamu pasang di bagian <head> file index.html di dalam repositorimu:
+
+Opsi 1: Screenshot Tampilan Awal Disimpan di Repo (Paling Stabil)
+Ambil tangkapan layar tampilan awal web pada ukuran 1200 × 630 px, simpan sebagai preview-awal.jpg (kompres di bawah 600 KB, idealnya 100–300 KB).
+
+Letakkan file tersebut di folder root repositori (sejajar dengan index.html, atau di folder public/ jika memakai Vite/React), lalu commit & push ke GitHub.
+
+Pasang tag berikut di dalam <head> pada index.html (ubah isi og:title dan og:description sesuai keinginanmu):
+
+HTML
+<meta property="og:type" content="website" />
+<meta property="og:title" content="E-Raport MDTU" />
+<meta property="og:description" content="Tulis deskripsi singkat yang ingin tampil di bawah preview." />
+<meta property="og:url" content="https://arrasyidbusiness.github.io/eraportmdtu/" />
+<meta property="og:image" content="https://arrasyidbusiness.github.io/eraportmdtu/preview-awal.jpg?v=1" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+Penting khusus GitHub Pages: Pastikan URL og:image selalu lengkap menyertakan /eraportmdtu/. Jika ditulis /preview-awal.jpg saja, crawler akan mencarinya di root domain (arrasyidbusiness.github.io/preview-awal.jpg) sehingga gambar gagal dimuat.
+
+Opsi 2: Cuplikan Otomatis Tanpa Screenshot Manual (Microlink)
+Kalau tidak ingin memperbarui file gambar secara manual setiap tampilan awal berubah, ganti baris og:image dengan URL berikut:
+
+HTML
+<meta
+  property="og:image"
+  content="https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&screenshot=true&meta=false&embed=screenshot.url&screenshot.type=jpeg&screenshot.quality=80&viewport.width=1200&viewport.height=630"
+/>
+Setelah di-push, tunggu beberapa menit sampai GitHub Pages selesai memperbarui situs. Untuk menguji apakah preview baru sudah masuk (dan melewati cache lama WhatsApp), tempel link dengan tambahan versi seperti:
+[https://arrasyidbusiness.github.io/eraportmdtu/?v=2](https://arrasyidbusiness.github.io/eraportmdtu/?v=2)
+di chat ke nomor sendiri, lalu tunggu beberapa detik sampai preview muncul sebelum menekan kirim.
+
+Kalau kamu masih ingin dicek apakah ada tag lama yang bentrok atau menyesuaikan penempatannya dengan struktur kodemu, silakan salin dan tempel isi file index.html (minimal bagian <head>...</head>) dari website yang kamu bagikan di sini, nanti saya bantu rapikan langsung sesuai kodemu.
+
+
+Convert to PDF
+Struktur tag Open Graph di file HTML kamu sebenarnya sudah benar dan berada di bagian paling atas <head>, sehingga sudah terbaca dengan baik oleh WhatsApp. Alasan tampilan preview masih berupa gambar statis (atau bukan cuplikan tampilan awal) adalah karena og:image, og:image:secure_url, dan twitter:image saat ini diarahkan ke file statis [https://arrasyidbusiness.github.io/eraportmdtu/og-image.jpg?v=1](https://arrasyidbusiness.github.io/eraportmdtu/og-image.jpg?v=1).   
+e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html
+
+Sebelum mengganti preview-nya menjadi cuplikan tampilan awal (renderLogin()), ada tiga temuan penting dari kodemu yang perlu diperhatikan:
+
+PIN Admin ikut tampil di layar login: Di bawah tombol Masuk, terdapat baris Ket: admin (PIN: ${escAttr(state.pins.admin)}) atau guru: .... Jika tampilan awal di-screenshot dan dijadikan preview WhatsApp, PIN Admin yang aktif (default 1234 atau PIN terbaru dari Supabase) akan langsung terlihat oleh siapa saja yang menerima link.
+
+Data visual dimuat belakangan dari Supabase: Saat DOMContentLoaded, render() awalnya menampilkan halaman bawaan dulu, baru loadFromSupabase(false) mengambil logo, background login (bgDashboard), dan teks kustom. Jika memakai layanan screenshot otomatis tanpa jeda tunggu, tangkapan layar bisa terambil sebelum background dan logo selesai muncul.
+
+Ukuran & tata letak layar login pas untuk rasio kartu WA: Karena layout login memakai lg:flex-row (berdampingan mulai lebar 1024 px), tampilan pada ukuran 1200 × 630 px akan langsung menempatkan teks/logo di kiri dan kartu login putih di kanan secara utuh dalam satu bingkai.   
+e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html
+
+Langkah 1: Sembunyikan PIN Admin dari Tampilan Login (Disarankan)
+Di dalam fungsi renderLogin(), ubah baris keterangan di bawah tombol Masuk:   
+e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html
+
+Sebelumnya:
+
+HTML
+<p class="text-center text-[11px] text-slate-600 pt-1.5 border-t border-slate-100">
+  Ket: <strong class="text-[#065f46]">admin</strong> (PIN: <code>${escAttr(state.pins.admin)}</code>) atau guru: <strong class="text-[#065f46]">${escAttr(guruHint)}</strong>
+</p>
+Ubah menjadi:
+
+HTML
+<p class="text-center text-[11px] text-slate-600 pt-1.5 border-t border-slate-100">
+  Ket: Login sebagai <strong class="text-[#065f46]">admin</strong> atau guru: <strong class="text-[#065f46]">${escAttr(guruHint)}</strong>
+</p>
+(Catatan: modal Reset Password pada loginModal === 'reset' juga masih menampilkan daftar PIN secara terbuka; kalau aplikasi sudah dipakai publik, bagian itu sebaiknya dibatasi juga.)   
+e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html
+
+Langkah 2: Pilih Cara Menampilkan Cuplikan Tampilan Awal
+Opsi A — Ganti og-image.jpg dengan Screenshot Asli (Paling Stabil)
+Kamu tidak perlu mengubah struktur URL Open Graph yang sudah ada, cukup ganti isi file og-image.jpg di folder root repositori GitHub Pages (sejajar dengan index.html):
+
+Buka [https://arrasyidbusiness.github.io/eraportmdtu/](https://arrasyidbusiness.github.io/eraportmdtu/) di Chrome/Edge desktop dan pastikan data/background dari Supabase sudah tampil penuh.
+
+Tekan F12 → klik ikon perangkat (Toggle Device Toolbar) → pilih Responsive → isi ukuran 1200 × 630.
+
+Klik menu titik tiga di toolbar device → pilih Capture screenshot.
+
+Simpan atau konversi hasilnya ke og-image.jpg (kualitas JPG ~80–85%, pastikan ukuran file di bawah 600 KB), lalu timpa file og-image.jpg lama di repositori GitHub dan push.
+
+Naikkan versi ?v=1 menjadi ?v=2 di bagian <head> agar WhatsApp mengambil gambar baru (bukan cache lama):   
+e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html
+
+HTML
+<meta property="og:image" content="https://arrasyidbusiness.github.io/eraportmdtu/og-image.jpg?v=2" />
+<meta property="og:image:secure_url" content="https://arrasyidbusiness.github.io/eraportmdtu/og-image.jpg?v=2" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+...
+<meta name="twitter:image" content="https://arrasyidbusiness.github.io/eraportmdtu/og-image.jpg?v=2" />
+Opsi B — Cuplikan Otomatis via Microlink (Jika Tampilan Awal Sering Diubah)
+Kalau kamu ingin gambar preview selalu diperbarui otomatis saat teks/background di Supabase berubah, ganti tiga baris og:image, og:image:secure_url, dan twitter:image di file <head> dengan parameter Microlink berikut (sudah diberi jeda waitUntil=networkidle0 dan waitForTimeout=3s supaya Tailwind CDN, Google Fonts, dan data Supabase sempat selesai dimuat):   
+e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html
+
+HTML
+  <!-- Open Graph / Preview WhatsApp, Facebook, Telegram -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://arrasyidbusiness.github.io/eraportmdtu/" />
+  <meta property="og:title" content="e-Raport MDTU AR-RASYID" />
+  <meta property="og:description" content="Aplikasi Laporan Hasil Belajar Madrasah Diniyah Takmiliyah Ula (MDTU) AR-RASYID Bojong Wetan, Jamblang, Cirebon." />
+  <meta property="og:image" content="https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&screenshot=true&meta=false&embed=screenshot.url&screenshot.type=jpeg&screenshot.quality=80&viewport.width=1200&viewport.height=630&waitUntil=networkidle0&waitForTimeout=3s" />
+  <meta property="og:image:secure_url" content="https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&screenshot=true&meta=false&embed=screenshot.url&screenshot.type=jpeg&screenshot.quality=80&viewport.width=1200&viewport.height=630&waitUntil=networkidle0&waitForTimeout=3s" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Twitter Card (Cadangan Preview) -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="e-Raport MDTU AR-RASYID" />
+  <meta name="twitter:description" content="Aplikasi Laporan Hasil Belajar Madrasah Diniyah Takmiliyah Ula (MDTU) AR-RASYID." />
+  <meta name="twitter:image" content="https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&screenshot=true&meta=false&embed=screenshot.url&screenshot.type=jpeg&screenshot.quality=80&viewport.width=1200&viewport.height=630&waitUntil=networkidle0&waitForTimeout=3s" />
+Setelah di-push ke GitHub Pages sebagai index.html, lakukan dua hal untuk menguji Opsi B:
+
+Buka URL Microlink di atas sekali lewat browser untuk memicu capture pertama dan memastikan hasilnya sudah tersimpan di cache 24 jam Microlink (sekaligus mengecek apakah logo & background sudah tampil sempurna).
+
+Kirim link [https://arrasyidbusiness.github.io/eraportmdtu/?v=2](https://arrasyidbusiness.github.io/eraportmdtu/?v=2) ke chat nomor sendiri untuk melewati cache lama WhatsApp.
+
+Mau saya bantu buatkan file index.html siap unggah dengan opsi mana (Opsi A atau Opsi B), sekaligus menyembunyikan PIN dari halaman login?
+
+
+Convert to PDF
+opsi B buatkan filenya
+
+Maaf, saya sempat kehabisan kuota panggilan tool pada giliran ini setelah membaca file sumber dan memverifikasi parameter terbaru Microlink, sehingga file index.html belum sempat disimpan/dibuat.
+
+File terbaru yang saya temukan di folder kamu adalah e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html (5.396 baris, 328.249 byte — paling besar dan terbaru dibanding 3 file HTML lain). Berikut potongan persis yang perlu diganti di file tersebut untuk menerapkan Opsi B, lengkap dengan tambahan parameter viewport.deviceScaleFactor=1 agar hasil screenshot tepat 1200 × 630 px (tanpa ini, default perangkat Microlink memakai scale factor 2 sehingga ukurannya menjadi 2400 × 1260 px dan file lebih berat):
+
+1. Ganti Baris 8–23 (Tag Open Graph & Twitter Card)
+Ganti blok tag Open Graph dan Twitter Card lama (yang mengarah ke og-image.jpg?v=1) menjadi:
+
+HTML
+  <!-- Open Graph / Preview WhatsApp, Facebook, Telegram -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://arrasyidbusiness.github.io/eraportmdtu/" />
+  <meta property="og:title" content="e-Raport MDTU AR-RASYID" />
+  <meta property="og:description" content="Aplikasi Laporan Hasil Belajar Madrasah Diniyah Takmiliyah Ula (MDTU) AR-RASYID Bojong Wetan, Jamblang, Cirebon." />
+  <meta property="og:image" content="https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&screenshot=true&meta=false&embed=screenshot.url&screenshot.type=jpeg&screenshot.quality=80&viewport.width=1200&viewport.height=630&viewport.deviceScaleFactor=1&waitUntil=networkidle0&waitForTimeout=3s" />
+  <meta property="og:image:secure_url" content="https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&screenshot=true&meta=false&embed=screenshot.url&screenshot.type=jpeg&screenshot.quality=80&viewport.width=1200&viewport.height=630&viewport.deviceScaleFactor=1&waitUntil=networkidle0&waitForTimeout=3s" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Twitter Card (Cadangan Preview) -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="e-Raport MDTU AR-RASYID" />
+  <meta name="twitter:description" content="Aplikasi Laporan Hasil Belajar Madrasah Diniyah Takmiliyah Ula (MDTU) AR-RASYID." />
+  <meta name="twitter:image" content="https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&screenshot=true&meta=false&embed=screenshot.url&screenshot.type=jpeg&screenshot.quality=80&viewport.width=1200&viewport.height=630&viewport.deviceScaleFactor=1&waitUntil=networkidle0&waitForTimeout=3s" />
+2. Ganti Baris 1077 (Sembunyikan PIN Admin dari Layar Login)
+Supaya PIN Admin tidak ikut terpotret di preview WhatsApp, ubah baris 1077:
+
+Sebelumnya:
+
+HTML
+                      Ket: <strong class="text-[#065f46]">admin</strong> (PIN: <code>${escAttr(state.pins.admin)}</code>) atau guru: <strong class="text-[#065f46]">${escAttr(guruHint)}</strong>
+Menjadi:
+
+HTML
+                      Ket: Login sebagai <strong class="text-[#065f46]">admin</strong> atau guru: <strong class="text-[#065f46]">${escAttr(guruHint)}</strong>
+(Catatan keamanan: pada baris 1104 di dalam modal Reset Password / Info PIN Default, baris PIN: ${escAttr(state.pins.admin)} juga masih tampil jika tombol Reset Password diklik — bagian itu tidak ikut terpotret di screenshot awal, tetapi sebaiknya dibatasi juga jika aplikasi diakses publik.)
+
+3. Setelah Diunggah sebagai index.html
+Buka URL Microlink di atas sekali melalui browser untuk memicu pengambilan gambar pertama dan memastikan tampilan background/logo dari Supabase serta ukuran 1200 × 630 sudah sesuai (batas timeout endpoint gratis Microlink adalah 30 detik, dan respons tersimpan di cache CDN-nya).
+
+Bagikan tautan dengan query pembeda, misalnya [https://arrasyidbusiness.github.io/eraportmdtu/?v=2](https://arrasyidbusiness.github.io/eraportmdtu/?v=2), agar WhatsApp mengambil preview terbaru.
+
+Jika kamu ingin saya langsung menghasilkan file index.html utuh yang siap unduh dan unggah (berbasis e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html), cukup balas "lanjutkan buat file" — sekaligus kabari jika baris PIN di modal Reset Password (baris 1104) juga mau ikut disembunyikan.
+
+
+Convert to PDF
+lanjutkan buat file
+
+File index.html siap unggah (berbasis e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html, 5.396 baris) telah selesai dibuat dengan konfigurasi Opsi B (Microlink) dan PIN Admin disembunyikan dari layar login.
+
+HTML icon
+index
+ HTML 
+Perubahan yang diterapkan (4 baris):
+
+Baris 13, 14, dan 23 (og:image, og:image:secure_url, twitter:image): Diarahkan ke endpoint screenshot Microlink (menggunakan &amp; agar valid HTML5) dengan parameter screenshot=true, meta=false, embed=screenshot.url, screenshot.type=jpeg, screenshot.quality=80, viewport.width=1200, viewport.height=630, viewport.deviceScaleFactor=1 (hasil tepat 1200 × 630 px), waitUntil=networkidle0, dan waitForTimeout=3s.
+
+Baris 1077 (layar login): Teks keterangan diubah menjadi Ket: Login sebagai admin atau guru: ... sehingga PIN Admin tidak ikut terpotret pada kartu preview WhatsApp.
+
+(Bagian daftar PIN di dalam modal Reset Password / Info PIN Default pada baris 1104 tidak diubah agar tidak mengganggu alur saat ini, dan tidak muncul di tangkapan layar awal. Jika aplikasi sudah dibagikan ke publik, baris tersebut bisa disembunyikan belakangan.)
+
+Langkah setelah unggah ke GitHub Pages:
+
+Timpa file index.html di folder root repositori eraportmdtu lalu push.
+
+Buka URL Microlink berikut sekali lewat browser untuk memicu capture pertama dan memastikan logo serta background dari Supabase tampil sempurna (paket gratis Microlink dibatasi 25 request/hari dan batas timeout 30 detik, dengan hasil yang disimpan di cache CDN):
+[https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&screenshot=true&meta=false&embed=screenshot.url&screenshot.type=jpeg&screenshot.quality=80&viewport.width=1200&viewport.height=630&viewport.deviceScaleFactor=1&waitUntil=networkidle0&waitForTimeout=3s](https://api.microlink.io/?url=https%3A%2F%2Farrasyidbusiness.github.io%2Feraportmdtu%2F&screenshot=true&meta=false&embed=screenshot.url&screenshot.type=jpeg&screenshot.quality=80&viewport.width=1200&viewport.height=630&viewport.deviceScaleFactor=1&waitUntil=networkidle0&waitForTimeout=3s)
+
+Uji dengan mengirim tautan [https://arrasyidbusiness.github.io/eraportmdtu/?v=2](https://arrasyidbusiness.github.io/eraportmdtu/?v=2) di WhatsApp untuk melewati cache preview lama.
+
+Jika hasil tangkapan layar nanti belum menunggu Supabase selesai atau gagal karena networkidle0, kabari saya—kita bisa ubah ke networkidle2 atau arahkan ke file og-image.jpg statis.
+
+
+Convert to PDF
+ada beberapa perbaikan untuk nilai siswa tambahkan hapus nilai siswa, dalam template pada judul kolom hilangkan _direct cukup nama mapelnya saja dengan tulisan yang benar menggunakan kapital, dalam pusat cetak tambahkan form kosong Nilai nama tetap ada, yang lain jangan ada perubahan apapun.
+
+Saya sudah memeriksa workspace dan menemukan file aplikasi terbaru, yaitu index.html (5.396 baris, 329.009 byte; perbedaannya dari e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html hanya pada meta og:image/twitter:image dan teks keterangan login tanpa PIN admin).
+
+Namun, saya belum bisa langsung mengubah dan mengembalikan file index.html baru pada giliran ini karena kuota panggilan alat sudah habis sebelum sempat membaca definisi SUBJECTS (baris 234) serta fungsi renderCetak() di modul Pusat Cetak (mulai baris 1993).
+
+Berikut hasil audit bagian yang sudah terbaca dan rencana perubahan minimal (tanpa menyentuh bagian lain):
+
+1. Hapus Nilai Siswa (renderInputNilai() — baris 1424–1482)
+Saat ini di index.html belum ada tombol maupun fungsi hapus nilai (hapusNilai / deleteGrade / clearGrade).
+
+Pada baris 1447 (sebelah tombol Preview Raport →) bisa ditambahkan tombol Hapus Nilai untuk santri yang sedang dipilih pada semester aktif (ui.sem), dengan dialog konfirmasi.
+
+Fungsi pendukungnya cukup menghapus s.grades[sem] (karena baris 1463 dan 1536 sudah memakai fallback s.grades?.[ui.sem]?.[sub.id] || { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 }), lalu memanggil saveState('Nilai santri dihapus') dan render().
+
+Jika yang Anda inginkan adalah hapus per mata pelajaran (ikon hapus di tiap baris tabel baris 1467–1473) atau hapus semua santri sekaligus di kelas aktif, tinggal beri tahu mana yang diinginkan.
+
+2. Template Excel Tanpa _direct (downloadNilaiTemplate() & uploadNilaiTemplate())
+Satu-satunya kemunculan _direct di seluruh index.html ada di baris 1531:
+
+JavaScript
+else headers.push(`${sub.id}_direct`);
+Bagian ini akan diganti agar menggunakan nama mapel yang benar dengan huruf kapital (dari sub.label di SUBJECTS, sekaligus memastikan penulisan kapital tiap mapel sudah rapi setelah saya baca baris 234).
+
+Agar hasil upload tetap jalan, uploadNilaiTemplate() (baris 1636–1645) wajib ikut disesuaikan. Saat ini baris 1638 memakai const [subjId, field] = h.split('_');, sehingga header tanpa _direct akan terabaikan saat diimpor. Perbaikannya:
+
+Jika header mengandung _ dan cocok dengan format lama (${sub.id}_tugas, _harian, _uts, _uas, atau _direct), tetap proses seperti semula.
+
+Jika tidak mengandung _, cocokkan teks header secara case-insensitive (di-trim) terhadap nama mapel (sub.label di SUBJECTS) lalu simpan ke s.grades[ui.sem][sub.id].direct.
+
+3. Pusat Cetak — Form Kosong Nilai (Nama Tetap Ada)
+Lokasi modul sudah ditemukan (Pusat Cetak di baris 1099, 1211, 1410, 2044, 2057; renderCetak di baris 1231–1233, 1788, 1993, 2303), tetapi isi fungsinya belum sempat saya baca sehingga belum saya buatkan kode patch-nya agar tidak menebak struktur HTML/CSS cetak yang ada.
+
+Silakan balas singkat misalnya "lanjutkan edit index.html" (dan sebutkan bila hapus nilai yang dimaksud per santri/semester, per mapel, atau satu kelas), nanti di giliran berikutnya saya langsung baca baris 234 (SUBJECTS) dan fungsi renderCetak(), terapkan ketiga perubahan tersebut saja tanpa mengubah bagian lain, lalu kirimkan file index.html yang sudah diperbarui.
+
+
+Convert to PDF
+lanjutkan edit index.html
+
+Seluruh bagian kode index.html yang dibutuhkan sudah selesai saya baca (SUBJECTS, makeGrades, renderInputNilai, downloadNilaiTemplate, uploadNilaiTemplate, openConfirmModal, renderCetakForm, dan CSS cetak). Namun, file index.html belum tersimpan/diubah karena kuota pemanggilan alat pada giliran ini sudah habis tepat sebelum skrip patch dijalankan.
+
+Berikut perubahan pasti yang siap langsung saya terapkan di giliran berikutnya (tanpa menyentuh bagian lain mana pun):
+
+1. Hapus Nilai Siswa (renderInputNilai — baris 1447 & setelah baris 1508)
+Menambahkan tombol 🗑 Hapus Nilai tepat di sebelah tombol Preview Raport → pada baris 1447 untuk santri yang sedang dipilih pada semester aktif (ui.sem), memakai modal konfirmasi bawaan openConfirmModal(...) (baris 902).
+
+Temuan penting: makeGrades({}) di baris 414 mengisi nilai bawaan 80 (bukan 0), jadi fungsi deleteNilai(sid, sem) tidak boleh memanggil makeGrades({}). Fungsinya akan mengisi eksplisit { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 } untuk setiap mapel di SUBJECTS, lalu memanggil saveState(...) dan render():
+
+JavaScript
+function confirmDeleteNilai(sid, sem) {
+  const s = state.students.find((x) => x.id === sid);
+  if (!s) return;
+  const semLabel = sem === '2' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
+  openConfirmModal(
+    'Hapus Nilai Santri',
+    `Yakin ingin menghapus seluruh nilai "${s.nama}" pada ${semLabel}? Semua nilai akan direset ke 0.`,
+    () => deleteNilai(sid, sem)
+  );
+}
+
+function deleteNilai(sid, sem) {
+  const s = state.students.find((x) => x.id === sid);
+  if (!s) return;
+  if (!s.grades) s.grades = {};
+  const emptyGrades = {};
+  SUBJECTS.forEach((sub) => {
+    emptyGrades[sub.id] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+  });
+  s.grades[sem] = emptyGrades;
+  saveState(`Nilai ${s.nama} (Semester ${sem}) dihapus`);
+  render();
+}
+2. Header Template Excel Tanpa _direct (downloadNilaiTemplate & uploadNilaiTemplate)
+Pada baris 1531, ${sub.id}_direct diganti menjadi sub.label (diambil dari SUBJECTS baris 234–245):
+Al Qur'an, Hadist, Aqidah, Akhlak, Fiqih, Tarikh Islam, Bahasa Arab, Juz'ama, Pegon, Aqidatul Awwam.
+
+Pada uploadNilaiTemplate() (baris 1636–1645), pencocokan header akan disesuaikan agar tetap menerima keduanya:
+
+Jika header berformat lama (alquran_tugas, _harian, _uts, _uas, atau _direct), tetap diproses seperti semula.
+
+Jika header berupa nama mapel saja tanpa _ (dicocokkan secara case-insensitive setelah trim() terhadap sub.label), nilainya langsung disimpan ke s.grades[ui.sem][sub.id].direct.
+
+3. Pusat Cetak — Form Kosong Nilai (renderCetakForm — baris 2468–2540 & 2804–2828)
+Menambahkan opsi baru di dropdown Pusat Cetak (baris 2813):
+9. Form Kosong Nilai + Cover (A4) (value="form_kosong_nilai").
+
+Memasukkan 'form_kosong_nilai' ke filter dropdown semester di baris 2823 (['absensi', 'leger', 'kartu_ujian', 'form_kosong_nilai']).
+
+Tampilan dan struktur cetak mengikuti persis pola leger (buildDocCoverA4, .a4-paper, .a4-full-page, .doc-table-compact 40 baris, blok tanda tangan Kepala & Wali Kelas), dengan kolom No, No Induk Santri, Nama Santri, L/P tetap terisi dari data list, sementara seluruh sel kolom mata pelajaran (SUBJECTS), JML, RATA, dan RANK dikosongkan (&nbsp;) untuk diisi manual.
+
+Karena semua baris target sudah dipetakan, di giliran berikutnya saya hanya butuh 1 eksekusi Python untuk menerapkan patch ke index.html, memverifikasi sintaks JavaScript & diff barisnya agar bagian lain benar-benar tidak tersentuh, lalu mengembalikan file hasilnya.
+
+Balas terapkan untuk langsung memproses index.html — atau beri tahu jika untuk judul kolom template Anda lebih memilih HURUF KAPITAL SEMUA (AL QUR'AN, TARIKH ISLAM, BAHASA ARAB, dst.) alih-alih huruf kapital di awal kata (Al Qur'an, Tarikh Islam, Bahasa Arab).
+
+
+Convert to PDF
+Terapkan
+
+Ketiga perubahan pada index.html sudah diterapkan (ukuran file 328.317 → 334.168 karakter) tanpa mengubah bagian lain di luar ketiga poin tersebut.
+
+HTML icon
+index
+ HTML 
+Ringkasan Perubahan
+Hapus Nilai Siswa (renderInputNilai, confirmDeleteNilai, deleteNilai)
+
+Menambahkan tombol Hapus Nilai di sebelah tombol Preview Raport → (baris 1447) untuk santri dan semester yang sedang dipilih.
+
+Memakai dialog konfirmasi bawaan (openConfirmModal). Saat dikonfirmasi, deleteNilai(sid, sem) mereset semua mata pelajaran di SUBJECTS secara eksplisit ke { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 } (tanpa memanggil makeGrades({}) yang default-nya 80), lalu menjalankan saveState(...) dan render().
+
+Header Template Excel Tanpa _direct (downloadNilaiTemplate, uploadNilaiTemplate)
+
+Pada mode cepat (else), ${sub.id}_direct diganti menjadi sub.label (Al Qur'an, Hadist, Aqidah, Akhlak, Fiqih, Tarikh Islam, Bahasa Arab, Juz'ama, Pegon, Aqidatul Awwam).
+
+uploadNilaiTemplate() disesuaikan agar tetap bisa membaca keduanya: nama mapel polos tanpa _ (pencocokan case-insensitive + normalisasi spasi terhadap sub.label/sub.id, disimpan ke direct) serta format lama ${sub.id}_${field} memakai lastIndexOf('_') (aman untuk mapel tambahan yang memiliki _ di ID-nya).
+
+Pusat Cetak — Form Kosong Nilai (renderCetakForm)
+
+Menambahkan opsi 9. Form Kosong Nilai + Cover (A4) (value="form_kosong_nilai") pada dropdown jenis dokumen dan memasukkannya ke filter semester (['absensi', 'leger', 'kartu_ujian', 'form_kosong_nilai']).
+
+Cover, kop, tabel padat 40 baris, dan tanda tangan mengikuti tata letak leger. Kolom NO, NO INDUK SANTRI, NAMA SANTRI, dan L/P tetap terisi dari data santri, sedangkan seluruh sel nilai mapel, JML, RATA, dan RANK dikosongkan (&nbsp;).
+
+Catatan Verifikasi
+Temuan kecil pada header tabel Form Kosong Nilai: Karena mengikuti pola baris 2517 pada leger asli (escAttr(sub.label.replace(/\s+/g, '<br>'))), sedangkan escAttr() meng-escape < dan > menjadi &lt; dan &gt;, mapel lebih dari satu kata (Al Qur'an, Tarikh Islam, Bahasa Arab, Aqidatul Awwam) pada file ini akan menampilkan teks literal <br> di header kolom. Perbaikannya cukup dibalik menjadi escAttr(sub.label).replace(/\s+/g, '<br>') — saya tidak sempat menyimpan ulang revisi kecil itu pada giliran ini karena kuota pemanggilan alat sudah habis. (leger asli tetap tidak diubah sesuai permintaan Anda.)
+
+Pemeriksaan sintaks JS: node tidak tersedia di lingkungan ini, sehingga node --check belum dijalankan; seluruh perubahan diperiksa langsung dari unified_diff yang dihasilkan.
+
+Balas "perbaiki header <br>" jika Anda ingin saya langsung membuat ulang index.html dengan urutan escAttr(sub.label).replace(/\s+/g, '<br>') pada Form Kosong Nilai (dan sekalian menjalankan pengecekan kurung/sintaks lewat Python).
+
+
+Convert to PDF
+sudah oke perbaiki lagi agar disaat guru mengisi data otomatis update real time di admin
+
+Saya belum bisa langsung memperbaiki kodenya karena isi/kode sumber dari notebook Aplikasi Pembelajaran tidak terbaca di sini, dan saat saya cek ke Google Drive maupun Gmail juga belum ditemukan file kodenya (di Drive hanya ada file spreadsheet Excel seperti Administrasi_Guru_Bahasa_Inggris_IX_GoogleSheets_V2.xlsx dan Administrasi Guru SMP+Nilai ASli.xlsx).
+
+Sambil menunggu kodenya, ada satu temuan penting dari email Gmail yang perlu dicek terlebih dahulu jika aplikasi ini memakai Supabase:
+
+Proyek Sistem Administrasi Pembelajaran IX (ID: bfltbjrtbdskfsdpgcjo) berstatus otomatis dijeda (paused) sejak 30 November 2026 karena tidak aktif selama 7 hari pada paket gratis.
+
+Proyek masih bisa diaktifkan kembali (unpause) dari dashboard Supabase dalam batas waktu 90 hari sejak tanggal dijeda tersebut; selama masih paused, input data guru maupun sinkronisasi real-time ke admin tidak akan berjalan.   
+
+BSrE (Balai Besar Sertifikasi Elektronik)
+
+Jika aplikasi Anda memang berbasis Supabase (menggunakan dokumentasi resmi Supabase Realtime terbaru), berikut bagian utama yang paling sering menyebabkan data dari guru tidak otomatis muncul real-time di halaman admin:
+
+Aktifkan tabel di publikasi Realtime: buka pengaturan Publications di dashboard Supabase lalu centang tabel data guru pada supabase_realtime, atau jalankan SQL: alter publication supabase_realtime add table NAMA_TABEL; (tanpa langkah ini, langganan perubahan akan ditolak).
+
+Pastikan izin baca (GRANT SELECT) & kebijakan RLS: jika Row Level Security (RLS) aktif, pastikan role yang dipakai admin (misalnya authenticated atau anon) memiliki izin SELECT dan kebijakan FOR SELECT. Tanpa kebijakan tersebut, event INSERT/UPDATE tidak akan dikirim sama sekali dan biasanya tidak memunculkan pesan error. (Jika butuh data lama pada event UPDATE atau filter pada DELETE, aktifkan juga alter table NAMA_TABEL replica identity full;).
+
+Pasang listener postgres_changes di halaman admin (nama channel bebas selain 'realtime'), lalu bersihkan channel dengan supabase.removeChannel(channel) saat halaman/komponen ditutup agar tidak terjadi duplikasi listener:
+
+JavaScript
+const channel = supabase
+  .channel('sync-data-guru')
+  .on(
+    'postgres_changes',
+    { event: '*', schema: 'public', table: 'NAMA_TABEL' },
+    () => {
+      // panggil ulang fungsi muat data / perbarui tampilan admin
+    }
+  )
+  .subscribe();
+Bisa tempelkan atau unggah kode aplikasi yang sekarang sedang Anda pakai (misalnya file HTML/JS/React atau Google Apps Script) beserta nama backend dan nama tabel yang diisi guru? Begitu kodenya masuk, saya akan langsung perbaiki alur real-time-nya di sisi guru dan admin agar otomatis ter-update tanpa perlu refresh.
+
+
+Convert to PDF
+baik perbaiki lagi semua, aktifkan nama2 terinput pada pada tahun pelajaran terpilih saja, dan tampilkan nilai kosong semua karena belum diisi oleh guru/admin, dan update realtime ini file terakhirnya yang lain sudah oke jangan dirubah apapun
+
+Karena batas panggilan alat pada giliran ini sudah habis, saya belum bisa menuliskan ulang file .html secara langsung sebagai unduhan—selain itu lampiran index_3.html di pesan Anda juga terpotong tepat di bagian txt_kelulusanFormat. Agar bagian lain yang sudah oke benar-benar tidak tersentuh, berikut patch persis (Cari → Ganti) untuk ketiga perbaikan yang Anda minta di index_3.html.
+
+1. Helper Tahun Pelajaran Aktif, Nilai Kosong & Normalisasi State
+A. Ganti fungsi makeGrades sampai awal normalizeState (Bagian 2):
+
+Cari:
+
+JavaScript
+    function makeGrades(scores = {}) {
+      const g = {};
+      SUBJECTS.forEach((s) => {
+        const base = scores[s.id] !== undefined ? Number(scores[s.id]) : 80;
+        g[s.id] = { tugas: base, harian: base, uts: base, uas: base, direct: base };
+      });
+      return g;
+    }
+Ganti dengan:
+
+JavaScript
+    function isEmptyScoreVal(v) {
+      return v === '' || v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
+    }
+
+    function makeEmptyGradeEntry() {
+      return { tugas: '', harian: '', uts: '', uas: '', direct: '' };
+    }
+
+    function makeGrades(scores = {}) {
+      const g = {};
+      SUBJECTS.forEach((s) => {
+        const raw = scores && Object.prototype.hasOwnProperty.call(scores, s.id) ? scores[s.id] : '';
+        const val = isEmptyScoreVal(raw) || isNaN(Number(raw)) ? '' : Number(raw);
+        g[s.id] = { tugas: val, harian: val, uts: val, uas: val, direct: val };
+      });
+      return g;
+    }
+
+    function normTapel(v) {
+      const s = String(v || '').trim();
+      const m = s.match(/\d{4}\/\d{4}/);
+      return m ? m[0] : s;
+    }
+
+    function getActiveTapel() {
+      const fromLabel = normTapel(ui?.activeSemesterLabel || '');
+      if (/\d{4}\/\d{4}/.test(fromLabel)) return fromLabel;
+      const fromMadrasah = normTapel(state?.madrasah?.tapel || '');
+      return fromMadrasah || '2026/2027';
+    }
+
+    function getStudentTapel(s) {
+      return normTapel(s?.tapel || '');
+    }
+
+    function getStudentsByActiveTapel() {
+      const active = getActiveTapel();
+      return (state.students || []).filter((s) => getStudentTapel(s) === active);
+    }
+B. Di createInitialState() → makeStudent, kosongkan nilai bawaan & beri tapel:
+
+Cari:
+
+JavaScript
+        foto: '',
+        grades: { '1': makeGrades(s1Scores), '2': makeGrades({}) },
+Ganti dengan:
+
+JavaScript
+        tapel: '2026/2027',
+        foto: '',
+        grades: { '1': makeGrades({}), '2': makeGrades({}) },
+C. Di normalizeState(rawObj), pastikan santri lama tetap punya tapel (tanpa menghapus nilai yang benar-benar sudah diisi guru/admin nanti):
+
+Cari:
+
+JavaScript
+      if (!Array.isArray(obj.students)) obj.students = base.students;
+Ganti dengan:
+
+JavaScript
+      if (!Array.isArray(obj.students)) obj.students = base.students;
+      const defaultTapel = normTapel(obj.madrasah.tapel || '2026/2027') || '2026/2027';
+      obj.madrasah.tapel = defaultTapel;
+      obj.students = obj.students.map((st) => ({
+        ...st,
+        tapel: normTapel(st?.tapel || '') || defaultTapel,
+        grades: st?.grades && typeof st.grades === 'object'
+          ? st.grades
+          : { '1': makeGrades({}), '2': makeGrades({}) },
+      }));
+(Jangan panggil ui di dalam normalizeState karena loadState() dijalankan sebelum ui dideklarasikan.)
+
+2. Update Realtime Supabase + Sinkronisasi Antar-Tab + Polling Cadangan
+A. Di Bagian 3 (deklarasi variabel Supabase), cari:
+
+JavaScript
+    let supabaseClient = null;
+    let _sbTimer = null;
+    let cloudStatus = 'connecting';
+    let cloudLastSync = '';
+Ganti dengan:
+
+JavaScript
+    let supabaseClient = null;
+    let _sbTimer = null;
+    let cloudStatus = 'connecting';
+    let cloudLastSync = '';
+    let realtimeChannel = null;
+    let realtimeSubscribed = false;
+    let _isLocalSaving = false;
+    let _lastLocalWriteIso = '';
+    let _lastRemoteUpdatedAt = '';
+    let _pendingRemote = null;
+    let _pollTimer = null;
+B. Ganti updateCloudBadge, saveToSupabase, scheduleSupabaseSync, loadFromSupabase:
+
+Cari mulai dari function updateCloudBadge() { sampai akhir async function loadFromSupabase(manual = false) { ... }, lalu ganti dengan:
+
+JavaScript
+    function updateCloudBadge() {
+      const el = document.getElementById('sb-status-badge');
+      if (!el) return;
+      const liveTxt = realtimeSubscribed ? 'Cloud Live' : 'Cloud Terhubung';
+      const map = {
+        connecting: { dot: 'bg-amber-500 animate-pulse', text: 'Menghubungkan Cloud...', cls: 'bg-amber-50 text-amber-700 border-amber-300' },
+        connected:  { dot: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]', text: cloudLastSync ? `${liveTxt} (${cloudLastSync})` : liveTxt, cls: 'bg-emerald-100 text-emerald-700 border-emerald-400 shadow-sm' },
+        syncing:    { dot: 'bg-sky-500 animate-pulse', text: 'Menyimpan ke Cloud...', cls: 'bg-sky-50 text-sky-700 border-sky-300' },
+        error:      { dot: 'bg-rose-500', text: 'Mode Lokal (Offline)', cls: 'bg-rose-50 text-rose-700 border-rose-300' },
+      };
+      const st = map[cloudStatus] || map.error;
+      el.className = `w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10.5px] font-bold transition cursor-pointer ${st.cls}`;
+      el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${st.dot}"></span><span class="truncate">${st.text}</span>`;
+    }
+
+    function applyRemoteState(remoteData, updatedAt = '', manual = false, sourceLabel = 'Cloud') {
+      if (!remoteData || !remoteData.madrasah) return;
+      if (!manual && updatedAt && updatedAt === _lastLocalWriteIso) return;
+      if (updatedAt) _lastRemoteUpdatedAt = updatedAt;
+
+      if (!manual && isUserBusy()) {
+        _pendingRemote = { data: remoteData, updatedAt, sourceLabel };
+        cloudStatus = 'connected';
+        updateCloudBadge();
+        showToast(`Pembaruan ${sourceLabel} menunggu Anda selesai mengetik`);
+        return;
+      }
+
+      const prevSemLabel = ui.activeSemesterLabel;
+      const prevSem = ui.sem;
+      state = normalizeState(remoteData);
+      ui.skYayasan.ahu = state.madrasah.ahuYayasan !== undefined && state.madrasah.ahuYayasan !== null
+        ? state.madrasah.ahuYayasan
+        : DEFAULT_AHU_YAYASAN;
+
+      // Pertahankan tahun pelajaran/semester yang sedang dipilih di perangkat ini
+      if (state.semesters.includes(prevSemLabel)) {
+        ui.activeSemesterLabel = prevSemLabel;
+        ui.sem = prevSem;
+      } else {
+        ui.activeSemesterLabel = state.semesters[0];
+        ui.sem = ui.activeSemesterLabel.toLowerCase().includes('genap') ? '2' : '1';
+      }
+      if (!state.semesters.includes(loginUi.semester)) {
+        loginUi.semester = state.semesters[0];
+      }
+
+      const savedLocally = safeSaveLocal(state);
+      cloudStatus = 'connected';
+      cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      _pendingRemote = null;
+      render();
+      if (manual) {
+        showToast(savedLocally ? 'Terhubung ke Supabase — Data cloud dimuat' : 'Terhubung ke Supabase (cache lokal penuh)');
+      } else {
+        showToast(`Data diperbarui realtime (${sourceLabel})`, 1800);
+      }
+    }
+
+    async function saveToSupabase() {
+      if (!supabaseClient) { cloudStatus = 'error'; updateCloudBadge(); return; }
+      _isLocalSaving = true;
+      cloudStatus = 'syncing';
+      updateCloudBadge();
+      const nowIso = new Date().toISOString();
+      _lastLocalWriteIso = nowIso;
+      try {
+        const { error } = await supabaseClient.from('eraport_state').upsert({
+          id: SUPABASE_ROW_ID,
+          data: state,
+          updated_at: nowIso,
+        });
+        if (error) throw error;
+        _lastRemoteUpdatedAt = nowIso;
+        cloudStatus = 'connected';
+        cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        updateCloudBadge();
+      } catch (err) {
+        cloudStatus = 'error';
+        updateCloudBadge();
+        showToast(`Gagal simpan ke Supabase: ${err?.message || 'Koneksi gagal'}`);
+      } finally {
+        _isLocalSaving = false;
+      }
+    }
+
+    function scheduleSupabaseSync() {
+      clearTimeout(_sbTimer);
+      cloudStatus = 'syncing';
+      updateCloudBadge();
+      _sbTimer = setTimeout(() => {
+        _sbTimer = null;
+        saveToSupabase();
+      }, 500);
+    }
+
+    function safeSaveLocal(dataObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataObj));
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function loadFromSupabase(manual = false) {
+      if (!supabaseClient) { cloudStatus = 'error'; updateCloudBadge(); return; }
+      if (manual) { cloudStatus = 'connecting'; updateCloudBadge(); }
+      try {
+        const { data, error } = await supabaseClient
+          .from('eraport_state')
+          .select('data, updated_at')
+          .eq('id', SUPABASE_ROW_ID)
+          .single();
+        if (error && error.code !== 'PGRST116') throw error;
+        if (data && data.data && data.data.madrasah) {
+          applyRemoteState(data.data, data.updated_at || '', manual, 'Cloud');
+        } else {
+          cloudStatus = 'connected';
+          cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          updateCloudBadge();
+        }
+      } catch (err) {
+        cloudStatus = 'error';
+        updateCloudBadge();
+        if (manual) showToast('Gagal terhubung ke Supabase — menggunakan data lokal');
+      }
+    }
+
+    function initRealtimeSubscription() {
+      if (!supabaseClient) return;
+      try {
+        if (realtimeChannel) {
+          supabaseClient.removeChannel(realtimeChannel);
+          realtimeChannel = null;
+        }
+        realtimeChannel = supabaseClient
+          .channel('eraport-mdtu-realtime')
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'eraport_state',
+              filter: `id=eq.${SUPABASE_ROW_ID}`,
+            },
+            (payload) => {
+              if (!payload || !payload.new || !payload.new.data) return;
+              if (_isLocalSaving) return;
+              applyRemoteState(payload.new.data, payload.new.updated_at || '', false, 'Realtime');
+            }
+          )
+          .subscribe((status) => {
+            realtimeSubscribed = status === 'SUBSCRIBED';
+            if (status === 'SUBSCRIBED') {
+              cloudStatus = 'connected';
+              if (!cloudLastSync) {
+                cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+              }
+            }
+            updateCloudBadge();
+          });
+      } catch (err) {
+        realtimeSubscribed = false;
+      }
+    }
+
+    function startRealtimePollingFallback() {
+      clearInterval(_pollTimer);
+      _pollTimer = setInterval(async () => {
+        if (!supabaseClient || document.visibilityState !== 'visible' || _isLocalSaving || _sbTimer) return;
+        try {
+          const { data, error } = await supabaseClient
+            .from('eraport_state')
+            .select('updated_at')
+            .eq('id', SUPABASE_ROW_ID)
+            .single();
+          if (error || !data || !data.updated_at) return;
+          if (data.updated_at !== _lastRemoteUpdatedAt && data.updated_at !== _lastLocalWriteIso) {
+            await loadFromSupabase(false);
+          }
+        } catch (e) {}
+      }, 12000);
+    }
+
+    // Terapkan pembaruan tertunda saat user selesai mengetik / menutup modal
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (_pendingRemote && !isUserBusy()) {
+          const p = _pendingRemote;
+          _pendingRemote = null;
+          applyRemoteState(p.data, p.updatedAt, false, p.sourceLabel);
+        }
+      }, 250);
+    });
+
+    // Sinkronisasi langsung antar-tab di browser yang sama
+    window.addEventListener('storage', (ev) => {
+      if (ev.key === STORAGE_KEY && ev.newValue) {
+        try {
+          const parsed = JSON.parse(ev.newValue);
+          applyRemoteState(parsed, '', false, 'Tab lain');
+        } catch (e) {}
+      }
+    });
+
+    // Cek perubahan cloud begitu tab kembali aktif
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !_isLocalSaving && !_sbTimer) {
+        loadFromSupabase(false);
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (supabaseClient && realtimeChannel) {
+        supabaseClient.removeChannel(realtimeChannel);
+      }
+    });
+C. Di paling bawah file (DOMContentLoaded), ganti menjadi:
+
+JavaScript
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+      loadFromSupabase(false);
+      initRealtimeSubscription();
+      startRealtimePollingFallback();
+    });
+Agar WebSocket Realtime dari Supabase langsung masuk: pastikan di Dashboard Supabase Anda tabel public.eraport_state sudah diaktifkan pada publikasi supabase_realtime (Database → Replication / Publications, atau jalankan SQL alter publication supabase_realtime add table eraport_state;) dan jika RLS aktif, tersedia policy SELECT untuk role anon. Sebelum itu pun, polling cadangan tiap 12 detik + sinkronisasi antar-tab storage sudah tetap menjaga data tetap mutakhir otomatis.
+
+3. Filter Santri Hanya pada Tahun Pelajaran Terpilih & Nilai Kosong saat Belum Diisi
+A. Perbaiki terbilangID, terbilangAR, calcFinalScore, getTotalScore, getRank, getVisibleStudents (Bagian 3):
+
+Di awal terbilangID(n) dan terbilangAR(n), tambahkan baris penjaga ini agar nilai kosong tidak menjadi "Nol" / "صفر":
+
+JavaScript
+    if (n === '' || n === null || n === undefined || (typeof n === 'string' && n.trim() === '')) return '';
+Lalu ganti calcFinalScore, getTotalScore, getRank, getVisibleStudents dengan:
+
+JavaScript
+    function calcFinalScore(student, sem, subjId) {
+      const g = student?.grades?.[sem]?.[subjId];
+      if (!g) return null;
+      if (ui.gradeMode === 'direct') {
+        if (isEmptyScoreVal(g.direct)) return null;
+        const n = Number(g.direct);
+        return isNaN(n) ? null : Math.round(n);
+      }
+      const w = state.weights || { tugas: 10, harian: 20, uts: 30, uas: 40 };
+      const keys = ['tugas', 'harian', 'uts', 'uas'];
+      const hasAny = keys.some((k) => !isEmptyScoreVal(g[k]) && !isNaN(Number(g[k])));
+      if (!hasAny) return null;
+      const sumW = (Number(w.tugas) + Number(w.harian) + Number(w.uts) + Number(w.uas)) || 100;
+      const total = keys.reduce((acc, k) => {
+        const v = isEmptyScoreVal(g[k]) ? 0 : Number(g[k]);
+        return acc + ((isNaN(v) ? 0 : v) * Number(w[k] || 0));
+      }, 0);
+      return Math.round(total / sumW);
+    }
+
+    function getAvgScore(student, sem) {
+      const vals = SUBJECTS.map((s) => calcFinalScore(student, sem, s.id)).filter((v) => v !== null);
+      if (!vals.length) return null;
+      return vals.reduce((acc, v) => acc + v, 0) / vals.length;
+    }
+
+    function getTotalScore(student, sem) {
+      const vals = SUBJECTS.map((s) => calcFinalScore(student, sem, s.id)).filter((v) => v !== null);
+      if (!vals.length) return null;
+      return vals.reduce((acc, v) => acc + v, 0);
+    }
+
+    function getRank(student, sem) {
+      if (getTotalScore(student, sem) === null) return null;
+      const activeTapel = getStudentTapel(student) || getActiveTapel();
+      const peers = state.students.filter(
+        (st) => getStudentTapel(st) === activeTapel && String(st.kelas) === String(student.kelas) && getTotalScore(st, sem) !== null
+      );
+      const sorted = [...peers].sort((a, b) => getTotalScore(b, sem) - getTotalScore(a, sem));
+      const idx = sorted.findIndex((x) => x.id === student.id);
+      return idx >= 0 ? idx + 1 : null;
+    }
+
+    function getVisibleStudents() {
+      const byTapel = getStudentsByActiveTapel();
+      if (session?.role === 'guru') return byTapel.filter((s) => String(s.kelas) === String(session.kelas));
+      if (ui.kelasFilter === 'ALL') return byTapel;
+      return byTapel.filter((s) => String(s.kelas) === String(ui.kelasFilter));
+    }
+B. Di renderDashboard():
+
+Cari:
+
+JavaScript
+      const kelasCount = new Set(state.students.map((s) => s.kelas)).size;
+      const avgAll = visible.length
+        ? (visible.reduce((sum, s) => sum + getTotalScore(s, ui.sem) / (SUBJECTS.length || 1), 0) / visible.length).toFixed(1)
+        : 0;
+Ganti dengan:
+
+JavaScript
+      const activeStudents = getStudentsByActiveTapel();
+      const kelasCount = new Set(activeStudents.map((s) => s.kelas)).size;
+      const ratedStudents = visible.filter((s) => getAvgScore(s, ui.sem) !== null);
+      const avgAll = ratedStudents.length
+        ? (ratedStudents.reduce((sum, s) => sum + getAvgScore(s, ui.sem), 0) / ratedStudents.length).toFixed(1)
+        : '-';
+C. Di renderInputNilai():
+
+Cari:
+
+JavaScript
+<span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Jml: <strong id="nilai-total-badge">${getTotalScore(s, ui.sem)}</strong></span><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Rank: <strong id="nilai-rank-badge">#${getRank(s, ui.sem)}</strong></span><button type="button" onclick="confirmDeleteNilai('${s.id}','${ui.sem}')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Hapus Nilai</button>
+Ganti dengan:
+
+JavaScript
+<span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Jml: <strong id="nilai-total-badge">${getTotalScore(s, ui.sem) ?? ''}</strong></span><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Rank: <strong id="nilai-rank-badge">${getRank(s, ui.sem) !== null ? `#${getRank(s, ui.sem)}` : ''}</strong></span><button type="button" onclick="confirmDeleteNilai('${s.id}','${ui.sem}')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Hapus Nilai</button><button type="button" onclick="confirmClearAllVisibleGrades()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Kosongkan Kelas</button>
+Cari baris per mata pelajaran di renderInputNilai():
+
+JavaScript
+                      const g = s.grades?.[ui.sem]?.[sub.id] || { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+                      const kkm = state.kkm[sub.id] ?? 70;
+                      const akhir = calcFinalScore(s, ui.sem, sub.id);
+                      const tuntas = akhir >= kkm;
+                      return `<tr>
+                        <td class="px-3 py-2"><div class="font-semibold">${escAttr(sub.label)}</div><div class="font-arabic text-xs text-slate-500">${escAttr(sub.arab)}</div></td>
+                        <td class="px-2 py-2 text-center text-slate-500">${kkm}</td>
+                        ${isAuto ? ['tugas', 'harian', 'uts', 'uas'].map((k) => `<td class="px-1.5 py-2 text-center"><input type="number" min="0" max="100" value="${g[k] ?? 0}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','${k}',this.value,this)" class="w-14 border border-slate-300 rounded-lg px-1 py-1.5 text-center font-semibold" /></td>`).join('') : `<td class="px-2 py-2 text-center"><input type="number" min="0" max="100" value="${g.direct ?? akhir}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','direct',this.value,this)" class="w-20 border-2 border-[#0b4a7a] rounded-lg px-2 py-1.5 text-center font-extrabold text-[#0b4a7a]" /></td>`}
+                        <td id="akhir-${escAttr(sub.id)}" class="px-2 py-2 text-center font-extrabold text-base bg-sky-50/60 text-[#0b4a7a]">${akhir}</td>
+                        <td id="status-${escAttr(sub.id)}" class="px-2 py-2 text-center"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${tuntas ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${tuntas ? 'Tuntas' : 'Belum Tuntas'}</span></td>
+                      </tr>`;
+Ganti dengan:
+
+JavaScript
+                      const g = s.grades?.[ui.sem]?.[sub.id] || makeEmptyGradeEntry();
+                      const kkm = state.kkm[sub.id] ?? 70;
+                      const akhir = calcFinalScore(s, ui.sem, sub.id);
+                      const hasAkhir = akhir !== null;
+                      const tuntas = hasAkhir && akhir >= kkm;
+                      return `<tr>
+                        <td class="px-3 py-2"><div class="font-semibold">${escAttr(sub.label)}</div><div class="font-arabic text-xs text-slate-500">${escAttr(sub.arab)}</div></td>
+                        <td class="px-2 py-2 text-center text-slate-500">${kkm}</td>
+                        ${isAuto ? ['tugas', 'harian', 'uts', 'uas'].map((k) => `<td class="px-1.5 py-2 text-center"><input type="number" min="0" max="100" placeholder="-" value="${isEmptyScoreVal(g[k]) ? '' : g[k]}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','${k}',this.value,this)" class="w-14 border border-slate-300 rounded-lg px-1 py-1.5 text-center font-semibold" /></td>`).join('') : `<td class="px-2 py-2 text-center"><input type="number" min="0" max="100" placeholder="-" value="${isEmptyScoreVal(g.direct) ? '' : g.direct}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','direct',this.value,this)" class="w-20 border-2 border-[#0b4a7a] rounded-lg px-2 py-1.5 text-center font-extrabold text-[#0b4a7a]" /></td>`}
+                        <td id="akhir-${escAttr(sub.id)}" class="px-2 py-2 text-center font-extrabold text-base bg-sky-50/60 text-[#0b4a7a]">${hasAkhir ? akhir : ''}</td>
+                        <td id="status-${escAttr(sub.id)}" class="px-2 py-2 text-center">${hasAkhir ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${tuntas ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${tuntas ? 'Tuntas' : 'Belum Tuntas'}</span>` : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-400">Belum Diisi</span>`}</td>
+                      </tr>`;
+D. Ganti fungsi setGradeVal, confirmDeleteNilai, deleteNilai (dan tambahkan confirmClearAllVisibleGrades):
+
+JavaScript
+    function setGradeVal(sid, sem, subjId, key, val, inputEl = null) {
+      const s = state.students.find((x) => x.id === sid);
+      if (!s) return;
+      if (!s.grades) s.grades = {};
+      if (!s.grades[sem]) s.grades[sem] = makeGrades({});
+      if (!s.grades[sem][subjId]) s.grades[sem][subjId] = makeEmptyGradeEntry();
+
+      const raw = String(val ?? '').trim();
+      if (raw === '' || isNaN(Number(raw))) {
+        s.grades[sem][subjId][key] = '';
+        if (inputEl) inputEl.value = '';
+      } else {
+        const clamped = Math.max(0, Math.min(100, Number(raw)));
+        s.grades[sem][subjId][key] = clamped;
+        if (inputEl) inputEl.value = clamped;
+      }
+
+      const akhir = calcFinalScore(s, sem, subjId);
+      const kkm = state.kkm[subjId] ?? 70;
+      const akhirCell = document.getElementById(`akhir-${subjId}`);
+      const statusCell = document.getElementById(`status-${subjId}`);
+      const totalEl = document.getElementById('nilai-total-badge');
+      const rankEl = document.getElementById('nilai-rank-badge');
+      if (akhirCell) akhirCell.textContent = akhir === null ? '' : akhir;
+      if (statusCell) {
+        statusCell.innerHTML = akhir === null
+          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-400">Belum Diisi</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${akhir >= kkm ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${akhir >= kkm ? 'Tuntas' : 'Belum Tuntas'}</span>`;
+      }
+      const tot = getTotalScore(s, sem);
+      const rnk = getRank(s, sem);
+      if (totalEl) totalEl.textContent = tot === null ? '' : tot;
+      if (rankEl) rankEl.textContent = rnk === null ? '' : `#${rnk}`;
+      saveState('Nilai tersimpan');
+    }
+
+    function confirmDeleteNilai(sid, sem) {
+      const s = state.students.find((x) => x.id === sid);
+      if (!s) return;
+      const semLabel = sem === '2' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
+      openConfirmModal(
+        'Hapus Nilai Santri',
+        `Yakin ingin mengosongkan seluruh nilai "${s.nama}" pada ${semLabel}?`,
+        () => deleteNilai(sid, sem)
+      );
+    }
+
+    function deleteNilai(sid, sem) {
+      const s = state.students.find((x) => x.id === sid);
+      if (!s) return;
+      if (!s.grades) s.grades = {};
+      s.grades[sem] = makeGrades({});
+      saveState(`Nilai ${s.nama} (Semester ${sem}) dikosongkan`);
+      render();
+    }
+
+    function confirmClearAllVisibleGrades() {
+      const list = getVisibleStudents();
+      if (!list.length) { showToast('Tidak ada santri pada filter ini'); return; }
+      const semLabel = ui.sem === '2' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
+      const kelasLabel = session?.role === 'guru' ? `Kelas ${session.kelas}` : (ui.kelasFilter === 'ALL' ? 'Semua Kelas' : `Kelas ${ui.kelasFilter}`);
+      openConfirmModal(
+        'Kosongkan Semua Nilai',
+        `Yakin ingin mengosongkan seluruh nilai ${list.length} santri (${kelasLabel}, TP ${getActiveTapel()}, ${semLabel})?`,
+        () => {
+          list.forEach((s) => {
+            if (!s.grades) s.grades = {};
+            s.grades[ui.sem] = makeGrades({});
+          });
+          saveState(`Nilai ${list.length} santri dikosongkan`);
+          render();
+        },
+        'Ya, Kosongkan'
+      );
+    }
+E. Template & Upload Excel Nilai:
+
+Di downloadNilaiTemplate(), ganti bagian baca nilai:
+
+JavaScript
+        SUBJECTS.forEach((sub) => {
+          const g = s.grades?.[ui.sem]?.[sub.id] || makeEmptyGradeEntry();
+          if (isAuto) {
+            cols.push(
+              isEmptyScoreVal(g.tugas) ? '' : g.tugas,
+              isEmptyScoreVal(g.harian) ? '' : g.harian,
+              isEmptyScoreVal(g.uts) ? '' : g.uts,
+              isEmptyScoreVal(g.uas) ? '' : g.uas
+            );
+          } else {
+            cols.push(isEmptyScoreVal(g.direct) ? '' : g.direct);
+          }
+        });
+Di uploadNilaiTemplate(), batasi pencocokan nisCell ke tahun pelajaran aktif & pakai makeEmptyGradeEntry():
+
+JavaScript
+            const activeTapel = getActiveTapel();
+            const s = nisCell ? state.students.find((st) => getStudentTapel(st) === activeTapel && cleanIdNumber(st.nis) === nisCell) : null;
+dan ganti kedua baris { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 } di dalamnya menjadi makeEmptyGradeEntry().
+
+4. Tampilan Kosong & Tahun Pelajaran Aktif pada Raport, Buku Induk, Leger & Data Santri
+A. Di buildSingleRaportSheet():
+
+Ganti renderRows:
+
+JavaScript
+      const renderRows = (group) => SUBJECTS.filter((x) => x.group === group).map((subj, idx) => {
+        const val = calcFinalScore(s, ui.sem, subj.id);
+        const hasVal = val !== null;
+        return `<tr><td class="text-center">${idx + 1}</td><td>${escAttr(subj.label)}</td><td class="text-center">${state.kkm[subj.id] ?? 70}</td><td class="text-center font-bold">${hasVal ? val : ''}</td><td class="text-[9.5px]">${hasVal ? escAttr(terbilangID(val)) : ''}</td><td class="font-arabic text-[12px] text-center">${hasVal ? escAttr(terbilangAR(val)) : ''}</td><td class="font-arabic text-[13px] text-center font-bold">${hasVal ? toArabicDigits(val) : ''}</td><td class="font-arabic text-[13px] text-right pr-2">${escAttr(subj.arab)}</td><td class="font-arabic text-[13px] text-center">${toArabicDigits(idx + 1)}</td></tr>`;
+      }).join('');
+Ganti baris JUMLAH dan RANGKING:
+
+JavaScript
+              <tr class="bg-tot"><td></td><td colspan="2">JUMLAH</td><td class="text-center">${total !== null ? total : ''}</td><td class="text-[9.5px] font-normal italic">${total !== null ? escAttr(terbilangID(total)) : ''}</td><td></td><td class="font-arabic text-[13px] text-center">${total !== null ? toArabicDigits(total) : ''}</td><td colspan="2" class="font-arabic text-[13px] text-right pr-2">الجملة</td></tr>
+              <tr class="bg-tot"><td></td><td colspan="2">RANGKING</td><td class="text-center">${rank !== null ? rank : ''}</td><td class="text-[9.5px]">${rank !== null ? escAttr(terbilangID(rank)) : ''}</td><td class="font-arabic text-[12px] text-center">${rank !== null ? escAttr(terbilangAR(rank)) : ''}</td><td class="font-arabic text-[13px] text-center">${rank !== null ? toArabicDigits(rank) : ''}</td><td colspan="2" class="font-arabic text-[13px] text-right pr-2">الفائزة</td></tr>
+B. Di buildBukuIndukSheet():
+
+Cari:
+
+JavaScript
+                  const n1 = calcFinalScore(s, '1', sub.id);
+                  const n2 = calcFinalScore(s, '2', sub.id);
+                  const avg = ((n1 + n2) / 2).toFixed(1);
+                  return `<tr><td class="text-center">${idx + 1}</td><td>${escAttr(sub.label)}</td><td class="text-center">${state.kkm[sub.id] ?? 70}</td><td class="text-center font-semibold">${n1}</td><td class="text-center font-semibold">${n2}</td><td class="text-center font-bold">${avg}</td></tr>`;
+Ganti dengan:
+
+JavaScript
+                  const n1 = calcFinalScore(s, '1', sub.id);
+                  const n2 = calcFinalScore(s, '2', sub.id);
+                  const nums = [n1, n2].filter((x) => x !== null);
+                  const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : '';
+                  return `<tr><td class="text-center">${idx + 1}</td><td>${escAttr(sub.label)}</td><td class="text-center">${state.kkm[sub.id] ?? 70}</td><td class="text-center font-semibold">${n1 !== null ? n1 : ''}</td><td class="text-center font-semibold">${n2 !== null ? n2 : ''}</td><td class="text-center font-bold">${avg}</td></tr>`;
+C. Di renderCetakForm() (bagian leger):
+
+Cari:
+
+JavaScript
+          const total = getTotalScore(st, ui.sem);
+          const avg = SUBJECTS.length ? (total / SUBJECTS.length).toFixed(1) : '0.0';
+          return `<tr>
+            <td class="text-center font-semibold">${i + 1}</td>
+            <td class="text-center font-mono text-[7.5px]">${escAttr(st.nis)}</td>
+            <td class="px-1 whitespace-nowrap font-semibold text-[8px]">${escAttr(st.nama)}</td>
+            <td class="text-center text-[7.5px]">${escAttr(st.jk)}</td>
+            ${SUBJECTS.map((sub) => `<td class="text-center text-[8px]">${calcFinalScore(st, ui.sem, sub.id)}</td>`).join('')}
+            <td class="text-center font-bold text-[8px]">${total}</td>
+            <td class="text-center text-[8px]">${avg}</td>
+            <td class="text-center font-extrabold text-[#065f46] text-[8px]">${getRank(st, ui.sem)}</td>
+          </tr>`;
+Ganti dengan:
+
+JavaScript
+          const total = getTotalScore(st, ui.sem);
+          const avg = getAvgScore(st, ui.sem);
+          const rank = getRank(st, ui.sem);
+          return `<tr>
+            <td class="text-center font-semibold">${i + 1}</td>
+            <td class="text-center font-mono text-[7.5px]">${escAttr(st.nis)}</td>
+            <td class="px-1 whitespace-nowrap font-semibold text-[8px]">${escAttr(st.nama)}</td>
+            <td class="text-center text-[7.5px]">${escAttr(st.jk)}</td>
+            ${SUBJECTS.map((sub) => {
+              const v = calcFinalScore(st, ui.sem, sub.id);
+              return `<td class="text-center text-[8px]">${v !== null ? v : ''}</td>`;
+            }).join('')}
+            <td class="text-center font-bold text-[8px]">${total !== null ? total : ''}</td>
+            <td class="text-center text-[8px]">${avg !== null ? avg.toFixed(1) : ''}</td>
+            <td class="text-center font-extrabold text-[#065f46] text-[8px]">${rank !== null ? rank : ''}</td>
+          </tr>`;
+D. Samakan label tahun pelajaran di cetakan (m.tapel → getActiveTapel()):
+Ganti ${escAttr(m.tapel)} menjadi ${escAttr(getActiveTapel())} di buildSingleRaportSheet, buildDocCoverA4, buildBukuIndukSheet, dan renderCetakForm (absensi, keuangan, leger, form kosong nilai, kartu infaq, kartu ujian).
+
+E. Di getFilteredSantriList(), renderDataSantri(), saveStudentForm(), uploadSantriExcel(), applyKelulusanKelas4(), selectActiveSemester():
+
+getFilteredSantriList(): ganti return state.students.filter((s) => { menjadi return getStudentsByActiveTapel().filter((s) => {.
+
+Di toolbar renderDataSantri(), tambahkan badge tahun pelajaran tepat setelah </h1>:
+
+HTML
+<button type="button" onclick="ui.mod='madrasah'; ui.semesterModalOpen=true; render();" title="Klik untuk ganti Tahun Pelajaran" class="bg-emerald-50 border border-emerald-300 text-[#065f46] px-2.5 py-1 rounded-lg text-[11px] font-extrabold hover:bg-emerald-100 transition">TP ${escAttr(getActiveTapel())}</button>
+Di saveStudentForm(), tambahkan tapel: editing ? (normTapel(editing.tapel) || getActiveTapel()) : getActiveTapel(), ke payload (dengan mendefinisikan const editing = ui.editingStudentId ? state.students.find((x) => x.id === ui.editingStudentId) : null; di awal saveStudentForm).
+
+Di uploadSantriExcel():
+
+Tambahkan const activeTapel = getActiveTapel(); tepat setelah const t = getTexts();.
+
+Ubah seenNis menjadi:
+
+JavaScript
+const seenNis = new Set(state.students.filter((s) => getStudentTapel(s) === activeTapel).map((s) => cleanIdNumber(s.nis)).filter(Boolean));
+Batasi semua 4 lapis pencocokan existingIdx (NIS, NIK, NISN, dan Nama) ke getStudentTapel(s) === activeTapel, dan tambahkan tapel: activeTapel, ke objek patch maupun objek santri baru agar impor ke tahun 2025/2026 tidak menimpa santri 2026/2027.
+
+Di applyKelulusanKelas4():
+Ganti if (String(st.kelas) === '4') menjadi if (getStudentTapel(st) === getActiveTapel() && String(st.kelas) === '4').
+
+Di selectActiveSemester(label):
+Ganti saveState(...) menjadi safeSaveLocal(state);, tambahkan ui.selectedStudentId = null;, agar perpindahan tahun pelajaran di satu perangkat tidak memaksa pindah perangkat guru/admin lain saat realtime aktif:
+
+JavaScript
+    function selectActiveSemester(label) {
+      ui.activeSemesterLabel = label;
+      loginUi.semester = label;
+      ui.sem = label.toLowerCase().includes('genap') ? '2' : '1';
+      ui.selectedStudentId = null;
+      const match = label.match(/\d{4}\/\d{4}/);
+      if (match) state.madrasah.tapel = match[0];
+      safeSaveLocal(state);
+      showToast(`Semester aktif: ${label}`);
+      render();
+    }
+Catatan singkat setelah patch diterapkan:
+Jika di database Supabase Anda saat ini masih tersimpan nilai contoh lama (misalnya 80 dari versi sebelumnya), nilai tersebut sengaja tidak dihapus otomatis saat halaman dimuat agar nanti nilai asli dari guru/admin tidak pernah terhapus—cukup klik tombol Kosongkan Kelas sekali saja di menu Input Nilai untuk mengosongkan seluruh nilai pada kelas dan semester tersebut.
+
+
+Convert to PDF
+Baik buatkan file html lengkapnya
+
+Maaf, pada giliran ini batas eksekusi alat sudah habis sebelum file baru sempat ditulis, sehingga file HTML hasil pembaruan belum dibuat. Ukuran file sumbernya juga 5.509 baris (334.860 byte), sehingga tidak memungkinkan ditempel utuh langsung di chat tanpa terpotong.
+
+Kabar baiknya, file lengkapnya sudah ditemukan utuh di ruang kerja (index.html, 334.860 byte — lebih lengkap daripada e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html yang 328.249 byte), dan seluruh titik fungsi yang perlu diubah sudah terpetakan tepat satu kali per fungsi.
+
+Dari pembacaan langsung index.html, ada beberapa detail penting yang akan ikut dirapikan sekalian saat file dibuat:
+
+Nilai kosong & tapel pada data contoh awal: makeStudent di dalam createInitialState() saat ini masih mengisi nilai s1Scores pada 10 santri contoh (s-101–s-106, s-401–s-404) dan belum memiliki properti tapel (hanya madrasah.tapel: '2026/2027'). Nilai tersebut akan diubah ke makeGrades({}) (kosong '') dan diberi tapel: '2026/2027'.
+
+Bug sinkronisasi loadFromSupabase(): saat ini state langsung ditimpa oleh normalizeState(data.data) bahkan ketika isUserBusy() bernilai true (hanya render() yang ditunda), sehingga berisiko menimpa input yang sedang diketik. Perbaikan nanti akan memakai antrean _pendingRemote, langganan Realtime postgres_changes, sinkronisasi antar-tab (storage), dan polling cadangan.
+
+Perhitungan & penghapusan nilai ke 0: calcFinalScore() saat ini mengembalikan 0 bila nilai kosong, renderInputNilai() menampilkan 0, dan deleteNilai() / pesan confirmDeleteNilai() mereset nilai ke 0 (bukan dikosongkan ke ''). Semuanya akan diselaraskan ke nilai kosong.
+
+Filter Tahun Pelajaran (tapel) di seluruh modul: getRank(), getVisibleStudents(), dan renderDashboard() saat ini masih menghitung semua santri lintas tahun pelajaran. Bagian cetak dan pengelolaan santri/semester (downloadNilaiTemplate, uploadNilaiTemplate, buildSingleRaportSheet, buildDocCoverA4, buildBukuIndukSheet, renderCetakForm, getFilteredSantriList, renderDataSantri, saveStudentForm, uploadSantriExcel, applyKelulusanKelas4, selectActiveSemester, saveMadrasahForm, importBackup) sudah terpetakan posisinya dan akan diperiksa sekaligus ditambal saat pembuatan file.
+
+Silakan balas singkat "Lanjut buat file HTML-nya sekarang" (atau sebutkan jika ingin nama file tertentu selain e_raport_mdtu_ar_rasyid_realtime_tapel.html) agar pada giliran berikutnya seluruh patch langsung dijalankan ke index.html dan file lengkapnya siap diunduh.
+
+
+Convert to PDF
+Lanjut buat file HTML-nya sekarang
+
+Maaf, batas panggilan alat pada giliran ini habis saat proses verifikasi baris index.html selesai, sebelum file HTML hasil patch sempat ditulis. Jadi file barunya belum terbuat di ruang kerja.
+
+Seluruh titik kode di index.html (5.509 baris / 334.860 byte) sudah terpetakan lengkap. Supaya Anda tidak menunggu giliran tambahan jika ingin langsung membuatnya sendiri, berikut skrip patch_eraport.py yang sudah disesuaikan dengan baris persis index.html Anda (setiap titik pencarian memakai validasi jumlah kecocokan agar tidak salah menimpa kode lain).
+
+Cara Jalankan (Opsional — Lokal)
+Simpan skrip di bawah sebagai patch_eraport.py satu folder dengan index.html.
+
+Jalankan: python patch_eraport.py
+
+Hasil lengkap tersimpan sebagai e_raport_mdtu_ar_rasyid_realtime_tapel.html (file index.html asli tidak ditimpa).
+
+Python
+from pathlib import Path
+
+src_path = Path("index.html")
+out_path = Path("e_raport_mdtu_ar_rasyid_realtime_tapel.html")
+
+txt = src_path.read_text(encoding="utf-8")
+
+
+def replace_once(text: str, old: str, new: str, label: str) -> str:
+    cnt = text.count(old)
+    assert cnt == 1, f"[{label}] Ditemukan {cnt} kecocokan (seharusnya 1)."
+    return text.replace(old, new, 1)
+
+
+def replace_between(text: str, start_anchor: str, end_anchor: str, new_block: str, label: str) -> str:
+    s_cnt = text.count(start_anchor)
+    e_cnt = text.count(end_anchor)
+    assert s_cnt == 1, f"[{label}] Start anchor ditemukan {s_cnt} kali."
+    assert e_cnt == 1, f"[{label}] End anchor ditemukan {e_cnt} kali."
+    s_idx = text.index(start_anchor)
+    e_idx = text.index(end_anchor)
+    assert s_idx < e_idx, f"[{label}] Urutan anchor terbalik."
+    return text[:s_idx] + new_block + text[e_idx:]
+
+
+# 1. Helper nilai kosong & Tahun Pelajaran aktif
+txt = replace_once(
+    txt,
+    r"""    function makeGrades(scores = {}) {
+      const g = {};
+      SUBJECTS.forEach((s) => {
+        const base = scores[s.id] !== undefined ? Number(scores[s.id]) : 80;
+        g[s.id] = { tugas: base, harian: base, uts: base, uas: base, direct: base };
+      });
+      return g;
+    }""",
+    r"""    function isEmptyScoreVal(v) {
+      return v === '' || v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
+    }
+
+    function makeEmptyGradeEntry() {
+      return { tugas: '', harian: '', uts: '', uas: '', direct: '' };
+    }
+
+    function makeGrades(scores = {}) {
+      const g = {};
+      SUBJECTS.forEach((s) => {
+        const raw = scores && Object.prototype.hasOwnProperty.call(scores, s.id) ? scores[s.id] : '';
+        const val = isEmptyScoreVal(raw) || isNaN(Number(raw)) ? '' : Number(raw);
+        g[s.id] = { tugas: val, harian: val, uts: val, uas: val, direct: val };
+      });
+      return g;
+    }
+
+    function normTapel(v) {
+      const s = String(v || '').trim();
+      const m = s.match(/\d{4}\/\d{4}/);
+      return m ? m[0] : s;
+    }
+
+    function getActiveTapel() {
+      const fromLabel = normTapel(ui?.activeSemesterLabel || '');
+      if (/\d{4}\/\d{4}/.test(fromLabel)) return fromLabel;
+      const fromMadrasah = normTapel(state?.madrasah?.tapel || '');
+      return fromMadrasah || '2026/2027';
+    }
+
+    function getStudentTapel(s) {
+      return normTapel(s?.tapel || '');
+    }
+
+    function getStudentsByActiveTapel() {
+      const active = getActiveTapel();
+      return (state.students || []).filter((s) => getStudentTapel(s) === active);
+    }""",
+    "makeGrades+helpers",
+)
+
+# 2. Kosongkan nilai contoh & tambahkan tapel di makeStudent
+txt = replace_once(
+    txt,
+    "        foto: '',\n        grades: { '1': makeGrades(s1Scores), '2': makeGrades({}) },",
+    "        tapel: '2026/2027',\n        foto: '',\n        grades: { '1': makeGrades({}), '2': makeGrades({}) },",
+    "makeStudent",
+)
+
+# 3. Normalisasi tapel santri lama tanpa menghapus nilai tersimpan
+txt = replace_once(
+    txt,
+    "      if (!Array.isArray(obj.students)) obj.students = base.students;",
+    r"""      if (!Array.isArray(obj.students)) obj.students = base.students;
+      const defaultTapel = normTapel(obj.madrasah.tapel || '2026/2027') || '2026/2027';
+      obj.madrasah.tapel = defaultTapel;
+      obj.students = obj.students.map((st) => ({
+        ...st,
+        tapel: normTapel(st?.tapel || '') || defaultTapel,
+        grades: st?.grades && typeof st.grades === 'object'
+          ? st.grades
+          : { '1': makeGrades({}), '2': makeGrades({}) },
+      }));""",
+    "normalizeState",
+)
+
+# 4. Variabel & mekanisme Realtime Supabase + antar-tab + polling cadangan
+txt = replace_once(
+    txt,
+    """    let supabaseClient = null;
+    let _sbTimer = null;
+    let cloudStatus = 'connecting';
+    let cloudLastSync = '';""",
+    """    let supabaseClient = null;
+    let _sbTimer = null;
+    let cloudStatus = 'connecting';
+    let cloudLastSync = '';
+    let realtimeChannel = null;
+    let realtimeSubscribed = false;
+    let _isLocalSaving = false;
+    let _lastLocalWriteIso = '';
+    let _lastRemoteUpdatedAt = '';
+    let _pendingRemote = null;
+    let _pollTimer = null;""",
+    "supabase-vars",
+)
+
+txt = replace_between(
+    txt,
+    "    function updateCloudBadge() {",
+    "    function saveState(msg) {",
+    r"""    function updateCloudBadge() {
+      const el = document.getElementById('sb-status-badge');
+      if (!el) return;
+      const liveTxt = realtimeSubscribed ? 'Cloud Live' : 'Cloud Terhubung';
+      const map = {
+        connecting: { dot: 'bg-amber-500 animate-pulse', text: 'Menghubungkan Cloud...', cls: 'bg-amber-50 text-amber-700 border-amber-300' },
+        connected:  { dot: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]', text: cloudLastSync ? `${liveTxt} (${cloudLastSync})` : liveTxt, cls: 'bg-emerald-100 text-emerald-700 border-emerald-400 shadow-sm' },
+        syncing:    { dot: 'bg-sky-500 animate-pulse', text: 'Menyimpan ke Cloud...', cls: 'bg-sky-50 text-sky-700 border-sky-300' },
+        error:      { dot: 'bg-rose-500', text: 'Mode Lokal (Offline)', cls: 'bg-rose-50 text-rose-700 border-rose-300' },
+      };
+      const st = map[cloudStatus] || map.error;
+      el.className = `w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10.5px] font-bold transition cursor-pointer ${st.cls}`;
+      el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${st.dot}"></span><span class="truncate">${st.text}</span>`;
+    }
+
+    function applyRemoteState(remoteData, updatedAt = '', manual = false, sourceLabel = 'Cloud') {
+      if (!remoteData || !remoteData.madrasah) return;
+      if (!manual && updatedAt && updatedAt === _lastLocalWriteIso) return;
+      if (updatedAt) _lastRemoteUpdatedAt = updatedAt;
+
+      if (!manual && isUserBusy()) {
+        _pendingRemote = { data: remoteData, updatedAt, sourceLabel };
+        cloudStatus = 'connected';
+        updateCloudBadge();
+        showToast(`Pembaruan ${sourceLabel} menunggu Anda selesai mengetik`);
+        return;
+      }
+
+      const prevSemLabel = ui.activeSemesterLabel;
+      const prevSem = ui.sem;
+      state = normalizeState(remoteData);
+      ui.skYayasan.ahu = state.madrasah.ahuYayasan !== undefined && state.madrasah.ahuYayasan !== null
+        ? state.madrasah.ahuYayasan
+        : DEFAULT_AHU_YAYASAN;
+
+      if (state.semesters.includes(prevSemLabel)) {
+        ui.activeSemesterLabel = prevSemLabel;
+        ui.sem = prevSem;
+      } else {
+        ui.activeSemesterLabel = state.semesters[0];
+        ui.sem = ui.activeSemesterLabel.toLowerCase().includes('genap') ? '2' : '1';
+      }
+      if (!state.semesters.includes(loginUi.semester)) {
+        loginUi.semester = state.semesters[0];
+      }
+
+      const savedLocally = safeSaveLocal(state);
+      cloudStatus = 'connected';
+      cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      _pendingRemote = null;
+      render();
+      if (manual) {
+        showToast(savedLocally ? 'Terhubung ke Supabase — Data cloud dimuat' : 'Terhubung ke Supabase (cache lokal penuh)');
+      } else {
+        showToast(`Data diperbarui realtime (${sourceLabel})`, 1800);
+      }
+    }
+
+    async function saveToSupabase() {
+      if (!supabaseClient) { cloudStatus = 'error'; updateCloudBadge(); return; }
+      _isLocalSaving = true;
+      cloudStatus = 'syncing';
+      updateCloudBadge();
+      const nowIso = new Date().toISOString();
+      _lastLocalWriteIso = nowIso;
+      try {
+        const { error } = await supabaseClient.from('eraport_state').upsert({
+          id: SUPABASE_ROW_ID,
+          data: state,
+          updated_at: nowIso,
+        });
+        if (error) throw error;
+        _lastRemoteUpdatedAt = nowIso;
+        cloudStatus = 'connected';
+        cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        updateCloudBadge();
+      } catch (err) {
+        cloudStatus = 'error';
+        updateCloudBadge();
+        showToast(`Gagal simpan ke Supabase: ${err?.message || 'Koneksi gagal'}`);
+      } finally {
+        _isLocalSaving = false;
+      }
+    }
+
+    function scheduleSupabaseSync() {
+      clearTimeout(_sbTimer);
+      cloudStatus = 'syncing';
+      updateCloudBadge();
+      _sbTimer = setTimeout(() => {
+        _sbTimer = null;
+        saveToSupabase();
+      }, 500);
+    }
+
+    function safeSaveLocal(dataObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataObj));
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function loadFromSupabase(manual = false) {
+      if (!supabaseClient) { cloudStatus = 'error'; updateCloudBadge(); return; }
+      if (manual) { cloudStatus = 'connecting'; updateCloudBadge(); }
+      try {
+        const { data, error } = await supabaseClient
+          .from('eraport_state')
+          .select('data, updated_at')
+          .eq('id', SUPABASE_ROW_ID)
+          .single();
+        if (error && error.code !== 'PGRST116') throw error;
+        if (data && data.data && data.data.madrasah) {
+          applyRemoteState(data.data, data.updated_at || '', manual, 'Cloud');
+        } else {
+          cloudStatus = 'connected';
+          cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          updateCloudBadge();
+        }
+      } catch (err) {
+        cloudStatus = 'error';
+        updateCloudBadge();
+        if (manual) showToast('Gagal terhubung ke Supabase — menggunakan data lokal');
+      }
+    }
+
+    function initRealtimeSubscription() {
+      if (!supabaseClient) return;
+      try {
+        if (realtimeChannel) {
+          supabaseClient.removeChannel(realtimeChannel);
+          realtimeChannel = null;
+        }
+        realtimeChannel = supabaseClient
+          .channel('eraport-mdtu-realtime')
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'eraport_state',
+              filter: `id=eq.${SUPABASE_ROW_ID}`,
+            },
+            (payload) => {
+              if (!payload || !payload.new || !payload.new.data) return;
+              if (_isLocalSaving) return;
+              applyRemoteState(payload.new.data, payload.new.updated_at || '', false, 'Realtime');
+            }
+          )
+          .subscribe((status) => {
+            realtimeSubscribed = status === 'SUBSCRIBED';
+            if (status === 'SUBSCRIBED') {
+              cloudStatus = 'connected';
+              if (!cloudLastSync) {
+                cloudLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+              }
+            }
+            updateCloudBadge();
+          });
+      } catch (err) {
+        realtimeSubscribed = false;
+      }
+    }
+
+    function startRealtimePollingFallback() {
+      clearInterval(_pollTimer);
+      _pollTimer = setInterval(async () => {
+        if (!supabaseClient || document.visibilityState !== 'visible' || _isLocalSaving || _sbTimer) return;
+        try {
+          const { data, error } = await supabaseClient
+            .from('eraport_state')
+            .select('updated_at')
+            .eq('id', SUPABASE_ROW_ID)
+            .single();
+          if (error || !data || !data.updated_at) return;
+          if (data.updated_at !== _lastRemoteUpdatedAt && data.updated_at !== _lastLocalWriteIso) {
+            await loadFromSupabase(false);
+          }
+        } catch (e) {}
+      }, 12000);
+    }
+
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (_pendingRemote && !isUserBusy()) {
+          const p = _pendingRemote;
+          _pendingRemote = null;
+          applyRemoteState(p.data, p.updatedAt, false, p.sourceLabel);
+        }
+      }, 250);
+    });
+
+    window.addEventListener('storage', (ev) => {
+      if (ev.key === STORAGE_KEY && ev.newValue) {
+        try {
+          const parsed = JSON.parse(ev.newValue);
+          applyRemoteState(parsed, '', false, 'Tab lain');
+        } catch (e) {}
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !_isLocalSaving && !_sbTimer) {
+        loadFromSupabase(false);
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (supabaseClient && realtimeChannel) {
+        supabaseClient.removeChannel(realtimeChannel);
+      }
+    });
+
+""",
+    "supabase-realtime-block",
+)
+
+# 5. terbilangID & terbilangAR
+txt = replace_once(
+    txt,
+    "    function terbilangID(n) {\n      n = Math.round(Number(n));",
+    "    function terbilangID(n) {\n      if (n === '' || n === null || n === undefined || (typeof n === 'string' && n.trim() === '')) return '';\n      n = Math.round(Number(n));",
+    "terbilangID",
+)
+txt = replace_once(
+    txt,
+    "    function terbilangAR(n) {\n      n = Math.round(Number(n));",
+    "    function terbilangAR(n) {\n      if (n === '' || n === null || n === undefined || (typeof n === 'string' && n.trim() === '')) return '';\n      n = Math.round(Number(n));",
+    "terbilangAR",
+)
+
+# 6. calcFinalScore, getAvgScore, getTotalScore, getRank, getVisibleStudents
+txt = replace_between(
+    txt,
+    "    function calcFinalScore(student, sem, subjId) {",
+    "    function ensureSelectedStudent() {",
+    r"""    function calcFinalScore(student, sem, subjId) {
+      const g = student?.grades?.[sem]?.[subjId];
+      if (!g) return null;
+      if (ui.gradeMode === 'direct') {
+        if (isEmptyScoreVal(g.direct)) return null;
+        const n = Number(g.direct);
+        return isNaN(n) ? null : Math.round(n);
+      }
+      const w = state.weights || { tugas: 10, harian: 20, uts: 30, uas: 40 };
+      const keys = ['tugas', 'harian', 'uts', 'uas'];
+      const hasAny = keys.some((k) => !isEmptyScoreVal(g[k]) && !isNaN(Number(g[k])));
+      if (!hasAny) return null;
+      const sumW = (Number(w.tugas) + Number(w.harian) + Number(w.uts) + Number(w.uas)) || 100;
+      const total = keys.reduce((acc, k) => {
+        const v = isEmptyScoreVal(g[k]) ? 0 : Number(g[k]);
+        return acc + ((isNaN(v) ? 0 : v) * Number(w[k] || 0));
+      }, 0);
+      return Math.round(total / sumW);
+    }
+
+    function getAvgScore(student, sem) {
+      const vals = SUBJECTS.map((s) => calcFinalScore(student, sem, s.id)).filter((v) => v !== null);
+      if (!vals.length) return null;
+      return vals.reduce((acc, v) => acc + v, 0) / vals.length;
+    }
+
+    function getTotalScore(student, sem) {
+      const vals = SUBJECTS.map((s) => calcFinalScore(student, sem, s.id)).filter((v) => v !== null);
+      if (!vals.length) return null;
+      return vals.reduce((acc, v) => acc + v, 0);
+    }
+
+    function getRank(student, sem) {
+      if (getTotalScore(student, sem) === null) return null;
+      const activeTapel = getStudentTapel(student) || getActiveTapel();
+      const peers = state.students.filter(
+        (st) => getStudentTapel(st) === activeTapel && String(st.kelas) === String(student.kelas) && getTotalScore(st, sem) !== null
+      );
+      const sorted = [...peers].sort((a, b) => getTotalScore(b, sem) - getTotalScore(a, sem));
+      const idx = sorted.findIndex((x) => x.id === student.id);
+      return idx >= 0 ? idx + 1 : null;
+    }
+
+    function getVisibleStudents() {
+      const byTapel = getStudentsByActiveTapel();
+      if (session?.role === 'guru') return byTapel.filter((s) => String(s.kelas) === String(session.kelas));
+      if (ui.kelasFilter === 'ALL') return byTapel;
+      return byTapel.filter((s) => String(s.kelas) === String(ui.kelasFilter));
+    }
+
+""",
+    "score-rank-visible",
+)
+
+# 7. Reset selectedStudentId saat login ganti semester
+txt = replace_once(
+    txt,
+    "      ui.activeSemesterLabel = selectedLabel;\n      ui.sem = selectedLabel.toLowerCase().includes('genap') ? '2' : '1';",
+    "      ui.activeSemesterLabel = selectedLabel;\n      ui.sem = selectedLabel.toLowerCase().includes('genap') ? '2' : '1';\n      ui.selectedStudentId = null;",
+    "login-reset-selected",
+)
+
+# 8. renderDashboard
+txt = replace_once(
+    txt,
+    """      const kelasCount = new Set(state.students.map((s) => s.kelas)).size;
+      const avgAll = visible.length
+        ? (visible.reduce((sum, s) => sum + getTotalScore(s, ui.sem) / (SUBJECTS.length || 1), 0) / visible.length).toFixed(1)
+        : 0;""",
+    """      const activeStudents = getStudentsByActiveTapel();
+      const kelasCount = new Set(activeStudents.map((s) => s.kelas)).size;
+      const ratedStudents = visible.filter((s) => getAvgScore(s, ui.sem) !== null);
+      const avgAll = ratedStudents.length
+        ? (ratedStudents.reduce((sum, s) => sum + getAvgScore(s, ui.sem), 0) / ratedStudents.length).toFixed(1)
+        : '-';""",
+    "renderDashboard",
+)
+
+# 9. renderInputNilai badge + baris tabel
+txt = replace_once(
+    txt,
+    """<span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Jml: <strong id="nilai-total-badge">${getTotalScore(s, ui.sem)}</strong></span><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Rank: <strong id="nilai-rank-badge">#${getRank(s, ui.sem)}</strong></span><button type="button" onclick="confirmDeleteNilai('${s.id}','${ui.sem}')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Hapus Nilai</button>""",
+    """<span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Jml: <strong id="nilai-total-badge">${getTotalScore(s, ui.sem) ?? ''}</strong></span><span class="bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">Rank: <strong id="nilai-rank-badge">${getRank(s, ui.sem) !== null ? `#${getRank(s, ui.sem)}` : ''}</strong></span><button type="button" onclick="confirmDeleteNilai('${s.id}','${ui.sem}')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Hapus Nilai</button><button type="button" onclick="confirmClearAllVisibleGrades()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Kosongkan Kelas</button>""",
+    "inputNilai-badge",
+)
+
+txt = replace_once(
+    txt,
+    """                      const g = s.grades?.[ui.sem]?.[sub.id] || { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+                      const kkm = state.kkm[sub.id] ?? 70;
+                      const akhir = calcFinalScore(s, ui.sem, sub.id);
+                      const tuntas = akhir >= kkm;
+                      return `<tr>
+                        <td class="px-3 py-2"><div class="font-semibold">${escAttr(sub.label)}</div><div class="font-arabic text-xs text-slate-500">${escAttr(sub.arab)}</div></td>
+                        <td class="px-2 py-2 text-center text-slate-500">${kkm}</td>
+                        ${isAuto ? ['tugas', 'harian', 'uts', 'uas'].map((k) => `<td class="px-1.5 py-2 text-center"><input type="number" min="0" max="100" value="${g[k] ?? 0}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','${k}',this.value,this)" class="w-14 border border-slate-300 rounded-lg px-1 py-1.5 text-center font-semibold" /></td>`).join('') : `<td class="px-2 py-2 text-center"><input type="number" min="0" max="100" value="${g.direct ?? akhir}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','direct',this.value,this)" class="w-20 border-2 border-[#0b4a7a] rounded-lg px-2 py-1.5 text-center font-extrabold text-[#0b4a7a]" /></td>`}
+                        <td id="akhir-${escAttr(sub.id)}" class="px-2 py-2 text-center font-extrabold text-base bg-sky-50/60 text-[#0b4a7a]">${akhir}</td>
+                        <td id="status-${escAttr(sub.id)}" class="px-2 py-2 text-center"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${tuntas ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${tuntas ? 'Tuntas' : 'Belum Tuntas'}</span></td>
+                      </tr>`;""",
+    """                      const g = s.grades?.[ui.sem]?.[sub.id] || makeEmptyGradeEntry();
+                      const kkm = state.kkm[sub.id] ?? 70;
+                      const akhir = calcFinalScore(s, ui.sem, sub.id);
+                      const hasAkhir = akhir !== null;
+                      const tuntas = hasAkhir && akhir >= kkm;
+                      return `<tr>
+                        <td class="px-3 py-2"><div class="font-semibold">${escAttr(sub.label)}</div><div class="font-arabic text-xs text-slate-500">${escAttr(sub.arab)}</div></td>
+                        <td class="px-2 py-2 text-center text-slate-500">${kkm}</td>
+                        ${isAuto ? ['tugas', 'harian', 'uts', 'uas'].map((k) => `<td class="px-1.5 py-2 text-center"><input type="number" min="0" max="100" placeholder="-" value="${isEmptyScoreVal(g[k]) ? '' : g[k]}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','${k}',this.value,this)" class="w-14 border border-slate-300 rounded-lg px-1 py-1.5 text-center font-semibold" /></td>`).join('') : `<td class="px-2 py-2 text-center"><input type="number" min="0" max="100" placeholder="-" value="${isEmptyScoreVal(g.direct) ? '' : g.direct}" onchange="setGradeVal('${s.id}','${ui.sem}','${sub.id}','direct',this.value,this)" class="w-20 border-2 border-[#0b4a7a] rounded-lg px-2 py-1.5 text-center font-extrabold text-[#0b4a7a]" /></td>`}
+                        <td id="akhir-${escAttr(sub.id)}" class="px-2 py-2 text-center font-extrabold text-base bg-sky-50/60 text-[#0b4a7a]">${hasAkhir ? akhir : ''}</td>
+                        <td id="status-${escAttr(sub.id)}" class="px-2 py-2 text-center">${hasAkhir ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${tuntas ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${tuntas ? 'Tuntas' : 'Belum Tuntas'}</span>` : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-400">Belum Diisi</span>`}</td>
+                      </tr>`;""",
+    "inputNilai-rows",
+)
+
+# 10. setGradeVal, confirmDeleteNilai, deleteNilai, confirmClearAllVisibleGrades
+txt = replace_between(
+    txt,
+    "    function setGradeVal(sid, sem, subjId, key, val, inputEl = null) {",
+    "      saveState(`Nilai ${s.nama} (Semester ${sem}) dihapus`);\n      render();\n    }",
+    """    function setGradeVal(sid, sem, subjId, key, val, inputEl = null) {
+      const s = state.students.find((x) => x.id === sid);
+      if (!s) return;
+      if (!s.grades) s.grades = {};
+      if (!s.grades[sem]) s.grades[sem] = makeGrades({});
+      if (!s.grades[sem][subjId]) s.grades[sem][subjId] = makeEmptyGradeEntry();
+
+      const raw = String(val ?? '').trim();
+      if (raw === '' || isNaN(Number(raw))) {
+        s.grades[sem][subjId][key] = '';
+        if (inputEl) inputEl.value = '';
+      } else {
+        const clamped = Math.max(0, Math.min(100, Number(raw)));
+        s.grades[sem][subjId][key] = clamped;
+        if (inputEl) inputEl.value = clamped;
+      }
+
+      const akhir = calcFinalScore(s, sem, subjId);
+      const kkm = state.kkm[subjId] ?? 70;
+      const akhirCell = document.getElementById(`akhir-${subjId}`);
+      const statusCell = document.getElementById(`status-${subjId}`);
+      const totalEl = document.getElementById('nilai-total-badge');
+      const rankEl = document.getElementById('nilai-rank-badge');
+      if (akhirCell) akhirCell.textContent = akhir === null ? '' : akhir;
+      if (statusCell) {
+        statusCell.innerHTML = akhir === null
+          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-400">Belum Diisi</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${akhir >= kkm ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${akhir >= kkm ? 'Tuntas' : 'Belum Tuntas'}</span>`;
+      }
+      const tot = getTotalScore(s, sem);
+      const rnk = getRank(s, sem);
+      if (totalEl) totalEl.textContent = tot === null ? '' : tot;
+      if (rankEl) rankEl.textContent = rnk === null ? '' : `#${rnk}`;
+      saveState('Nilai tersimpan');
+    }
+
+    function confirmDeleteNilai(sid, sem) {
+      const s = state.students.find((x) => x.id === sid);
+      if (!s) return;
+      const semLabel = sem === '2' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
+      openConfirmModal(
+        'Hapus Nilai Santri',
+        `Yakin ingin mengosongkan seluruh nilai "${s.nama}" pada ${semLabel}?`,
+        () => deleteNilai(sid, sem)
+      );
+    }
+
+    function deleteNilai(sid, sem) {
+      const s = state.students.find((x) => x.id === sid);
+      if (!s) return;
+      if (!s.grades) s.grades = {};
+      s.grades[sem] = makeGrades({});
+      saveState(`Nilai ${s.nama} (Semester ${sem}) dikosongkan`);
+      render();
+    }
+
+    function confirmClearAllVisibleGrades() {
+      const list = getVisibleStudents();
+      if (!list.length) { showToast('Tidak ada santri pada filter ini'); return; }
+      const semLabel = ui.sem === '2' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
+      const kelasLabel = session?.role === 'guru' ? `Kelas ${session.kelas}` : (ui.kelasFilter === 'ALL' ? 'Semua Kelas' : `Kelas ${ui.kelasFilter}`);
+      openConfirmModal(
+        'Kosongkan Semua Nilai',
+        `Yakin ingin mengosongkan seluruh nilai ${list.length} santri (${kelasLabel}, TP ${getActiveTapel()}, ${semLabel})?`,
+        () => {
+          list.forEach((s) => {
+            if (!s.grades) s.grades = {};
+            s.grades[ui.sem] = makeGrades({});
+          });
+          saveState(`Nilai ${list.length} santri dikosongkan`);
+          render();
+        },
+        'Ya, Kosongkan'
+      );
+""",
+    "setGradeVal-deleteNilai",
+)
+
+# 11. downloadNilaiTemplate & uploadNilaiTemplate
+txt = replace_once(
+    txt,
+    """          const g = s.grades?.[ui.sem]?.[sub.id] || { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };
+          if (isAuto) cols.push(g.tugas ?? 0, g.harian ?? 0, g.uts ?? 0, g.uas ?? 0);
+          else cols.push(g.direct ?? calcFinalScore(s, ui.sem, sub.id));""",
+    """          const g = s.grades?.[ui.sem]?.[sub.id] || makeEmptyGradeEntry();
+          if (isAuto) {
+            cols.push(
+              isEmptyScoreVal(g.tugas) ? '' : g.tugas,
+              isEmptyScoreVal(g.harian) ? '' : g.harian,
+              isEmptyScoreVal(g.uts) ? '' : g.uts,
+              isEmptyScoreVal(g.uas) ? '' : g.uas
+            );
+          } else {
+            cols.push(isEmptyScoreVal(g.direct) ? '' : g.direct);
+          }""",
+    "downloadNilaiTemplate",
+)
+
+txt = replace_once(
+    txt,
+    "            const s = nisCell ? state.students.find((st) => cleanIdNumber(st.nis) === nisCell) : null;",
+    "            const activeTapel = getActiveTapel();\n            const s = nisCell ? state.students.find((st) => getStudentTapel(st) === activeTapel && cleanIdNumber(st.nis) === nisCell) : null;",
+    "uploadNilaiTemplate-tapel",
+)
+txt = replace_once(
+    txt,
+    "                    if (!s.grades[ui.sem][matchedById.id]) s.grades[ui.sem][matchedById.id] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };",
+    "                    if (!s.grades[ui.sem][matchedById.id]) s.grades[ui.sem][matchedById.id] = makeEmptyGradeEntry();",
+    "uploadNilaiTemplate-id",
+)
+txt = replace_once(
+    txt,
+    "                if (!s.grades[ui.sem][matchedByLabel.id]) s.grades[ui.sem][matchedByLabel.id] = { tugas: 0, harian: 0, uts: 0, uas: 0, direct: 0 };",
+    "                if (!s.grades[ui.sem][matchedByLabel.id]) s.grades[ui.sem][matchedByLabel.id] = makeEmptyGradeEntry();",
+    "uploadNilaiTemplate-label",
+)
+
+# 12. buildSingleRaportSheet
+txt = replace_once(
+    txt,
+    """      const renderRows = (group) => SUBJECTS.filter((x) => x.group === group).map((subj, idx) => {
+        const val = calcFinalScore(s, ui.sem, subj.id);
+        return `<tr><td class="text-center">${idx + 1}</td><td>${escAttr(subj.label)}</td><td class="text-center">${state.kkm[subj.id] ?? 70}</td><td class="text-center font-bold">${val}</td><td class="text-[9.5px]">${escAttr(terbilangID(val))}</td><td class="font-arabic text-[12px] text-center">${escAttr(terbilangAR(val))}</td><td class="font-arabic text-[13px] text-center font-bold">${toArabicDigits(val)}</td><td class="font-arabic text-[13px] text-right pr-2">${escAttr(subj.arab)}</td><td class="font-arabic text-[13px] text-center">${toArabicDigits(idx + 1)}</td></tr>`;
+      }).join('');""",
+    """      const renderRows = (group) => SUBJECTS.filter((x) => x.group === group).map((subj, idx) => {
+        const val = calcFinalScore(s, ui.sem, subj.id);
+        const hasVal = val !== null;
+        return `<tr><td class="text-center">${idx + 1}</td><td>${escAttr(subj.label)}</td><td class="text-center">${state.kkm[subj.id] ?? 70}</td><td class="text-center font-bold">${hasVal ? val : ''}</td><td class="text-[9.5px]">${hasVal ? escAttr(terbilangID(val)) : ''}</td><td class="font-arabic text-[12px] text-center">${hasVal ? escAttr(terbilangAR(val)) : ''}</td><td class="font-arabic text-[13px] text-center font-bold">${hasVal ? toArabicDigits(val) : ''}</td><td class="font-arabic text-[13px] text-right pr-2">${escAttr(subj.arab)}</td><td class="font-arabic text-[13px] text-center">${toArabicDigits(idx + 1)}</td></tr>`;
+      }).join('');""",
+    "raport-rows",
+)
+txt = replace_once(
+    txt,
+    """              <tr class="bg-tot"><td></td><td colspan="2">JUMLAH</td><td class="text-center">${total}</td><td class="text-[9.5px] font-normal italic">${escAttr(terbilangID(total))}</td><td></td><td class="font-arabic text-[13px] text-center">${toArabicDigits(total)}</td><td colspan="2" class="font-arabic text-[13px] text-right pr-2">الجملة</td></tr>
+              <tr class="bg-tot"><td></td><td colspan="2">RANGKING</td><td class="text-center">${rank}</td><td class="text-[9.5px]">${escAttr(terbilangID(rank))}</td><td class="font-arabic text-[12px] text-center">${escAttr(terbilangAR(rank))}</td><td class="font-arabic text-[13px] text-center">${toArabicDigits(rank)}</td><td colspan="2" class="font-arabic text-[13px] text-right pr-2">الفائزة</td></tr>""",
+    """              <tr class="bg-tot"><td></td><td colspan="2">JUMLAH</td><td class="text-center">${total !== null ? total : ''}</td><td class="text-[9.5px] font-normal italic">${total !== null ? escAttr(terbilangID(total)) : ''}</td><td></td><td class="font-arabic text-[13px] text-center">${total !== null ? toArabicDigits(total) : ''}</td><td colspan="2" class="font-arabic text-[13px] text-right pr-2">الجملة</td></tr>
+              <tr class="bg-tot"><td></td><td colspan="2">RANGKING</td><td class="text-center">${rank !== null ? rank : ''}</td><td class="text-[9.5px]">${rank !== null ? escAttr(terbilangID(rank)) : ''}</td><td class="font-arabic text-[12px] text-center">${rank !== null ? escAttr(terbilangAR(rank)) : ''}</td><td class="font-arabic text-[13px] text-center">${rank !== null ? toArabicDigits(rank) : ''}</td><td colspan="2" class="font-arabic text-[13px] text-right pr-2">الفائزة</td></tr>""",
+    "raport-totals",
+)
+
+# 13. buildBukuIndukSheet
+txt = replace_once(
+    txt,
+    """                  const n1 = calcFinalScore(s, '1', sub.id);
+                  const n2 = calcFinalScore(s, '2', sub.id);
+                  const avg = ((n1 + n2) / 2).toFixed(1);
+                  return `<tr><td class="text-center">${idx + 1}</td><td>${escAttr(sub.label)}</td><td class="text-center">${state.kkm[sub.id] ?? 70}</td><td class="text-center font-semibold">${n1}</td><td class="text-center font-semibold">${n2}</td><td class="text-center font-bold">${avg}</td></tr>`;""",
+    """                  const n1 = calcFinalScore(s, '1', sub.id);
+                  const n2 = calcFinalScore(s, '2', sub.id);
+                  const nums = [n1, n2].filter((x) => x !== null);
+                  const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : '';
+                  return `<tr><td class="text-center">${idx + 1}</td><td>${escAttr(sub.label)}</td><td class="text-center">${state.kkm[sub.id] ?? 70}</td><td class="text-center font-semibold">${n1 !== null ? n1 : ''}</td><td class="text-center font-semibold">${n2 !== null ? n2 : ''}</td><td class="text-center font-bold">${avg}</td></tr>`;""",
+    "buku-induk-rows",
+)
+
+# 14. Leger di renderCetakForm
+txt = replace_once(
+    txt,
+    """          const total = getTotalScore(st, ui.sem);
+          const avg = SUBJECTS.length ? (total / SUBJECTS.length).toFixed(1) : '0.0';
+          return `<tr>
+            <td class="text-center font-semibold">${i + 1}</td>
+            <td class="text-center font-mono text-[7.5px]">${escAttr(st.nis)}</td>
+            <td class="px-1 whitespace-nowrap font-semibold text-[8px]">${escAttr(st.nama)}</td>
+            <td class="text-center text-[7.5px]">${escAttr(st.jk)}</td>
+            ${SUBJECTS.map((sub) => `<td class="text-center text-[8px]">${calcFinalScore(st, ui.sem, sub.id)}</td>`).join('')}
+            <td class="text-center font-bold text-[8px]">${total}</td>
+            <td class="text-center text-[8px]">${avg}</td>
+            <td class="text-center font-extrabold text-[#065f46] text-[8px]">${getRank(st, ui.sem)}</td>
+          </tr>`;""",
+    """          const total = getTotalScore(st, ui.sem);
+          const avg = getAvgScore(st, ui.sem);
+          const rank = getRank(st, ui.sem);
+          return `<tr>
+            <td class="text-center font-semibold">${i + 1}</td>
+            <td class="text-center font-mono text-[7.5px]">${escAttr(st.nis)}</td>
+            <td class="px-1 whitespace-nowrap font-semibold text-[8px]">${escAttr(st.nama)}</td>
+            <td class="text-center text-[7.5px]">${escAttr(st.jk)}</td>
+            ${SUBJECTS.map((sub) => {
+              const v = calcFinalScore(st, ui.sem, sub.id);
+              return `<td class="text-center text-[8px]">${v !== null ? v : ''}</td>`;
+            }).join('')}
+            <td class="text-center font-bold text-[8px]">${total !== null ? total : ''}</td>
+            <td class="text-center text-[8px]">${avg !== null ? avg.toFixed(1) : ''}</td>
+            <td class="text-center font-extrabold text-[#065f46] text-[8px]">${rank !== null ? rank : ''}</td>
+          </tr>`;""",
+    "leger-rows",
+)
+
+# 15. Label Tahun Pelajaran pada semua cetakan (11 lokasi)
+cnt_tapel = txt.count("${escAttr(m.tapel)}")
+assert cnt_tapel == 10, f"Ditemukan {cnt_tapel} kemunculan ${{escAttr(m.tapel)}} (seharusnya 10)."
+txt = txt.replace("${escAttr(m.tapel)}", "${escAttr(getActiveTapel())}")
+txt = replace_once(txt, "['TAHUN PELAJARAN', m.tapel],", "['TAHUN PELAJARAN', getActiveTapel()],", "cover-absensi-tapel")
+
+# 16. Filter Data Santri per Tahun Pelajaran aktif + badge TP
+txt = replace_once(
+    txt,
+    "      return state.students.filter((s) => {",
+    "      return getStudentsByActiveTapel().filter((s) => {",
+    "getFilteredSantriList",
+)
+txt = replace_once(
+    txt,
+    """              <h1 class="text-base md:text-lg font-extrabold text-slate-800 mr-1">Data Santri <span id="santri-count-badge" class="text-[#065f46]">(${list.length})</span></h1>""",
+    """              <h1 class="text-base md:text-lg font-extrabold text-slate-800 mr-1">Data Santri <span id="santri-count-badge" class="text-[#065f46]">(${list.length})</span></h1>
+              <button type="button" onclick="ui.mod='madrasah'; ui.semesterModalOpen=true; render();" title="Klik untuk ganti Tahun Pelajaran" class="bg-emerald-50 border border-emerald-300 text-[#065f46] px-2.5 py-1 rounded-lg text-[11px] font-extrabold hover:bg-emerald-100 transition">TP ${escAttr(getActiveTapel())}</button>""",
+    "dataSantri-badge-tp",
+)
+
+# 17. Simpan tapel di saveStudentForm
+txt = replace_once(
+    txt,
+    """      const t = getTexts();
+      const defaultKeputusan = String(raw.kelas) === '4'
+        ? resolveText(t.kelulusanFormat)
+        : resolveText(t.kenaikanFormat, { KELAS_BERIKUT: Number(raw.kelas) + 1 });
+
+      const payload = {""",
+    """      const t = getTexts();
+      const editingSt = ui.editingStudentId ? state.students.find((x) => x.id === ui.editingStudentId) : null;
+      const defaultKeputusan = String(raw.kelas) === '4'
+        ? resolveText(t.kelulusanFormat)
+        : resolveText(t.kenaikanFormat, { KELAS_BERIKUT: Number(raw.kelas) + 1 });
+
+      const payload = {
+        tapel: editingSt ? (normTapel(editingSt.tapel) || getActiveTapel()) : getActiveTapel(),""",
+    "saveStudentForm-tapel",
+)
+
+# 18. uploadSantriExcel: pisahkan santri antar Tahun Pelajaran
+txt = replace_once(
+    txt,
+    "          const t = getTexts();\n          let added = 0;",
+    "          const t = getTexts();\n          const activeTapel = getActiveTapel();\n          let added = 0;",
+    "uploadSantri-activeTapel",
+)
+txt = replace_once(
+    txt,
+    "          const seenNis = new Set(state.students.map((s) => cleanIdNumber(s.nis)).filter(Boolean));",
+    "          const seenNis = new Set(state.students.filter((s) => getStudentTapel(s) === activeTapel).map((s) => cleanIdNumber(s.nis)).filter(Boolean));",
+    "uploadSantri-seenNis",
+)
+txt = replace_once(
+    txt,
+    """            let existingIdx = -1;
+            if (nisIn) {
+              existingIdx = state.students.findIndex((s) => cleanIdNumber(s.nis) === nisIn);
+            }
+            if (existingIdx < 0 && nikIn && nikIn.length >= 6) {
+              existingIdx = state.students.findIndex((s) => cleanIdNumber(s.nik) === nikIn);
+            }
+            if (existingIdx < 0 && nisnIn && nisnIn.length >= 5) {
+              existingIdx = state.students.findIndex((s) => cleanIdNumber(s.nisn) === nisnIn);
+            }
+            if (existingIdx < 0) {
+              const nameMatches = [];
+              state.students.forEach((s, idx) => {
+                if (normKeyName(s.nama) === normNama) nameMatches.push(idx);
+              });""",
+    """            let existingIdx = -1;
+            if (nisIn) {
+              existingIdx = state.students.findIndex((s) => getStudentTapel(s) === activeTapel && cleanIdNumber(s.nis) === nisIn);
+            }
+            if (existingIdx < 0 && nikIn && nikIn.length >= 6) {
+              existingIdx = state.students.findIndex((s) => getStudentTapel(s) === activeTapel && cleanIdNumber(s.nik) === nikIn);
+            }
+            if (existingIdx < 0 && nisnIn && nisnIn.length >= 5) {
+              existingIdx = state.students.findIndex((s) => getStudentTapel(s) === activeTapel && cleanIdNumber(s.nisn) === nisnIn);
+            }
+            if (existingIdx < 0) {
+              const nameMatches = [];
+              state.students.forEach((s, idx) => {
+                if (getStudentTapel(s) === activeTapel && normKeyName(s.nama) === normNama) nameMatches.push(idx);
+              });""",
+    "uploadSantri-match-tapel",
+)
+txt = replace_once(
+    txt,
+    "            const patch = {\n              ...(nis ? { nis } : {}),",
+    "            const patch = {\n              tapel: activeTapel,\n              ...(nis ? { nis } : {}),",
+    "uploadSantri-patch-tapel",
+)
+txt = replace_once(
+    txt,
+    "              state.students.push({\n                id: newId,\n                nis,",
+    "              state.students.push({\n                id: newId,\n                tapel: activeTapel,\n                nis,",
+    "uploadSantri-push-tapel",
+)
+
+# 19. applyKelulusanKelas4 & selectActiveSemester
+txt = replace_once(
+    txt,
+    "        if (String(st.kelas) === '4') {",
+    "        if (getStudentTapel(st) === getActiveTapel() && String(st.kelas) === '4') {",
+    "applyKelulusanKelas4",
+)
+txt = replace_once(
+    txt,
+    """    function selectActiveSemester(label) {
+      ui.activeSemesterLabel = label;
+      loginUi.semester = label;
+      ui.sem = label.toLowerCase().includes('genap') ? '2' : '1';
+      const match = label.match(/\\d{4}\\/\\d{4}/);
+      if (match) state.madrasah.tapel = match[0];
+      saveState(`Semester aktif: ${label}`);
+      render();
+    }""",
+    """    function selectActiveSemester(label) {
+      ui.activeSemesterLabel = label;
+      loginUi.semester = label;
+      ui.sem = label.toLowerCase().includes('genap') ? '2' : '1';
+      ui.selectedStudentId = null;
+      const match = label.match(/\\d{4}\\/\\d{4}/);
+      if (match) state.madrasah.tapel = match[0];
+      safeSaveLocal(state);
+      showToast(`Semester aktif: ${label}`);
+      render();
+    }""",
+    "selectActiveSemester",
+)
+
+# 20. Aktifkan Realtime & polling cadangan saat halaman dimuat
+txt = replace_once(
+    txt,
+    """    window.addEventListener('DOMContentLoaded', () => {
+      render();
+      loadFromSupabase(false);
+    });""",
+    """    window.addEventListener('DOMContentLoaded', () => {
+      render();
+      loadFromSupabase(false);
+      initRealtimeSubscription();
+      startRealtimePollingFallback();
+    });""",
+    "DOMContentLoaded",
+)
+
+out_path.write_text(txt, encoding="utf-8")
+print(f"Berhasil membuat {out_path} ({len(txt):,} karakter, {txt.count(chr(10))+1:,} baris).")
+Catatan Supabase Realtime & Data Lama
+Agar WebSocket Realtime langsung masuk di Supabase, aktifkan publikasi tabel eraport_state lewat SQL:
+alter publication supabase_realtime add table eraport_state;
+
+Nilai lama yang terlanjur tersimpan di Supabase tidak dihapus otomatis saat halaman dimuat; cukup klik tombol Kosongkan Kelas sekali di menu Input Nilai.
+
+Jika Anda ingin saya langsung mengeksekusinya di sini dan mengirim file .html siap unduh, balas singkat "Eksekusi" — seluruh patch di atas akan langsung dijalankan pada panggilan alat pertama di giliran berikutnya.
+
+
+Convert to PDF
+Eksekus
+
+File HTML lengkap hasil pembaruan sudah selesai dibuat dan diperiksa (e_raport_mdtu_ar_rasyid_realtime_tapel.html, 5.775 baris / 345.938 byte dari sumber index.html).
+
+HTML icon
+e_raport_mdtu_ar_rasyid_realtime_tapel
+ HTML 
+Ringkasan Perubahan
+Nilai awal & tampilan nilai kosong: Helper isEmptyScoreVal() dan makeEmptyGradeEntry() ditambahkan; data awal santri contoh di createInitialState() tidak lagi terisi nilai bawaan dan menggunakan tapel: '2026/2027'. calcFinalScore(), getAvgScore(), getTotalScore(), getRank(), terbilangID(), terbilangAR(), Input Nilai, template/upload Excel nilai, Raport, Buku Induk, dan Leger menampilkan kosong (bukan 0/Nol/صفر) saat nilai belum diisi. Tombol Kosongkan Kelas ditambahkan di menu Input Nilai.
+
+Sinkronisasi Realtime Supabase: Ditambahkan langganan WebSocket postgres_changes (initRealtimeSubscription), perlindungan agar pembaruan masuk tidak menimpa ketikan lokal yang sedang berlangsung atau menunggu debounce (_pendingRemote + flushPendingRemote), sinkronisasi antar-tab (storage), pengecekan saat tab aktif kembali (visibilitychange), dan polling cadangan setiap 12 detik.
+
+Isolasi data per Tahun Pelajaran: getActiveTapel(), getStudentTapel(), dan getStudentsByActiveTapel() diterapkan pada getVisibleStudents(), getRank(), Dashboard, Data Santri (plus badge TP yang bisa diklik), saveStudentForm(), pencocokan multi-lapis di uploadSantriExcel(), uploadNilaiTemplate(), applyKelulusanKelas4(), dan seluruh label tahun pelajaran di cetakan. Berpindah semester lewat selectActiveSemester() hanya mengubah tampilan lokal (safeSaveLocal) sehingga tidak memaksa pindah semester di perangkat pengguna lain. Fungsi addSemesterItem() dan deleteSemester() juga ikut menyelaraskan ui.sem dan mereset ui.selectedStudentId.
+
+Catatan Penggunaan
+Agar push WebSocket Realtime langsung masuk dari Supabase, pastikan tabel eraport_state sudah dimasukkan ke publikasi realtime lewat SQL Editor Supabase:
+
+SQL
+alter publication supabase_realtime add table eraport_state;
+Jika data lama di Supabase masih berisi nilai contoh (80, dll.), klik tombol Kosongkan Kelas satu kali di menu Input Nilai pada kelas dan semester yang bersangkutan.
+
+Hasil pemeriksaan statis tidak menemukan fungsi duplikat (152 fungsi) dan seluruh pasangan { }, ( ), [ ], serta ` seimbang. Karena Node.js tidak tersedia di lingkungan ini, uji langsung sekali di browser setelah mengunggah/membuka file untuk memastikan koneksi Supabase dan seluruh tampilan berjalan sesuai harapan.
+
+
+Convert to PDF
+saat menambahkan tapel yang lebih lama didropdown tambahkan dibawahnya
+
+File e_raport_mdtu_ar_rasyid_realtime_tapel.html sudah terdeteksi (5.775 baris, dengan 61 baris yang memuat referensi tapel, lebih lengkap dibanding index.html dan e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html), tetapi perubahan langsung ke file tersebut belum sempat diterapkan pada giliran ini karena batas pemanggilan alat tercapai sebelum bagian daftar dan modal penambahan Tahun Pelajaran (sekitar baris 1347 dan 5300–5390) sempat dibaca dan diedit. Belum ada file yang diubah.
+
+Dari bagian yang sudah sempat diperiksa di e_raport_mdtu_ar_rasyid_realtime_tapel.html:
+
+Helper normalisasi dan filter tapel aktif ada di baris 429–448 (normTapel, getActiveTapel, getStudentTapel, getStudentsByActiveTapel).
+
+Sinkronisasi nilai state.madrasah.tapel dari label semester yang dipilih menggunakan pola /\d{4}\/\d{4}/ muncul di baris 1347–1348, 5322, 5351–5352, dan 5369.
+
+Tombol pembuka modal ganti Tahun Pelajaran (ui.semesterModalOpen=true) ada di baris 3386, dan input name="tapel" ada di baris 5471.
+
+Pola Logika agar Tapel Lebih Lama Otomatis di Bawah
+Karena bagian sumber array dropdown dan fungsi tambah tapel di sekitar baris 5300–5390 belum sempat terbaca, berikut pola umum JavaScript yang nantinya dipakai untuk mengurutkan opsi dropdown secara menurun (terbaru di atas, lebih lama di bawah) tanpa bergantung pada push() atau unshift():
+
+JavaScript
+function getTapelStartYear(label) {
+  const m = String(label || '').match(/(\d{4})\s*\/\s*(\d{4})/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+function getSemesterRank(label) {
+  const s = String(label || '').toLowerCase();
+  if (s.includes('genap') || /\b(ii|2)\b/.test(s)) return 2;
+  if (s.includes('ganjil') || /\b(i|1)\b/.test(s)) return 1;
+  return 0;
+}
+
+function sortTapelDescending(list) {
+  return [...list].sort((a, b) => {
+    const yearDiff = getTapelStartYear(b) - getTapelStartYear(a);
+    if (yearDiff !== 0) return yearDiff;
+    return getSemesterRank(b) - getSemesterRank(a);
+  });
+}
+Dengan menerapkan sortTapelDescending pada array daftar tapel/semester saat menambahkan item baru dan saat merender dropdown (termasuk data lama yang dimuat dari penyimpanan):
+
+Contohnya, jika sudah ada 2026/2027 lalu ditambahkan 2024/2025 atau 2025/2026, urutannya otomatis menjadi 2026/2027, lalu 2025/2026, lalu 2024/2025.
+
+Jika daftar berisi pasangan Semester Ganjil dan Semester Genap dalam satu tahun yang sama, contoh di atas menaruh Genap di atas Ganjil (tinggal dibalik menjadi getSemesterRank(a) - getSemesterRank(b) jika ingin Ganjil di atas Genap).
+
+Balas "lanjutkan" untuk langsung memeriksa baris 1347 dan 5300–5390 di e_raport_mdtu_ar_rasyid_realtime_tapel.html, menerapkan perubahan tersebut, dan mengunduh file HTML hasil revisinya—apakah urutan dalam satu tapel yang sama diinginkan Genap di atas Ganjil atau Ganjil di atas Genap (dan apakah perubahannya cukup di file e_raport_mdtu_ar_rasyid_realtime_tapel.html saja)?
+
+
+Convert to PDF
+lanjutkan
+
+Pemeriksaan kode di e_raport_mdtu_ar_rasyid_realtime_tapel.html sudah selesai, tetapi belum ada file yang diubah atau disimpan karena batas pemanggilan alat pada giliran ini habis tepat sebelum tahap penulisan file.
+
+Penyebab Masalah
+Di e_raport_mdtu_ar_rasyid_realtime_tapel.html, daftar bawaan DEFAULT_SEMESTERS (baris 259–268) sebenarnya sudah berurutan dari tahun terbaru ke lebih lama, dengan Genap di atas Ganjil dalam tahun pelajaran yang sama (2026/2027 Ganjil, 2025/2026 Genap, 2025/2026 Ganjil, ..., 2022/2023 Ganjil).
+
+Penyebab tapel yang lebih lama selalu muncul paling atas adalah baris 5316 di fungsi addSemesterItem(), yang memakai unshift():
+
+JavaScript
+state.semesters.unshift(val);
+Pola yang sama juga ada di dua file lainnya:
+
+index.html: baris 5060 (di dalam addSemesterItem(), baris 5055–5070)
+
+e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html: baris 4947 (di dalam addSemesterItem(), baris 4942–4957)
+
+Perubahan yang Diperlukan di e_raport_mdtu_ar_rasyid_realtime_tapel.html
+1. Tambahkan helper pengurutan tepat setelah normTapel() (sekitar baris 433):
+
+JavaScript
+function getSemesterStartYear(label) {
+  const m = String(label || '').match(/(\d{4})\s*[\/-]\s*(\d{4})/);
+  return m ? parseInt(m[1], 10) : -1;
+}
+
+function getSemesterRank(label) {
+  const s = String(label || '').toLowerCase();
+  if (s.includes('genap')) return 2;
+  if (s.includes('ganjil')) return 1;
+  if (/\b(ii|2)\b/.test(s)) return 2;
+  if (/\b(i|1)\b/.test(s)) return 1;
+  return 0;
+}
+
+function sortSemestersDesc(list) {
+  return [...(Array.isArray(list) ? list : [])]
+    .map((v) => String(v || '').trim())
+    .filter(Boolean)
+    .sort((a, b) => {
+      const yearDiff = getSemesterStartYear(b) - getSemesterStartYear(a);
+      if (yearDiff !== 0) return yearDiff;
+      return getSemesterRank(b) - getSemesterRank(a);
+    });
+}
+Dengan urutan ini, tapel yang lebih lama otomatis turun ke bawahnya (misalnya menambah 2021/2022 Genap langsung berada di bawah 2022/2023 Ganjil, dan menambah 2024/2025 atau 2023/2024 yang belum ada otomatis terselip di posisi tahunnya). Label tanpa pola tahun pelajaran mendapat nilai -1 sehingga otomatis ditaruh paling bawah.
+
+2. Urutkan di normalizeState() (ganti baris 541):
+
+JavaScript
+obj.semesters = sortSemestersDesc(
+  Array.isArray(obj.semesters) && obj.semesters.length ? obj.semesters : DEFAULT_SEMESTERS
+);
+if (!obj.semesters.length) obj.semesters = [...DEFAULT_SEMESTERS];
+Karena loadState(), pembaruan realtime Supabase (baris 687), dan importBackup() (baris 5732) semuanya melewati normalizeState(), data lama yang terlanjur tidak urut di localStorage, Supabase, atau file backup JSON ikut otomatis dirapikan.
+
+3. Ganti unshift di addSemesterItem() (baris 5315–5317):
+
+JavaScript
+if (!state.semesters.includes(val)) {
+  state.semesters.push(val);
+  state.semesters = sortSemestersDesc(state.semesters);
+  ui.activeSemesterLabel = val;
+Catatan penting soal indeks modal & dropdown:
+Jangan mengurutkan salinan array hanya saat merender <select id="login-sem"> (baris 1269–1271) atau daftar di modal Pilih & Kelola Semester (baris 5658–5669). Tombol pilih (selectActiveSemesterByIndex(${idx}), baris 5358) dan hapus (confirmDeleteSemester(${idx}), baris 5330) membaca langsung state.semesters[idx]. Dengan selalu menjaga state.semesters itu sendiri dalam kondisi terurut (poin 2 & 3), dropdown login, daftar modal, aksi pilih, dan aksi hapus tetap sinkron.
+
+Balas "terapkan" untuk langsung menyimpan revisi ini ke file e_raport_mdtu_ar_rasyid_realtime_tapel.html dalam satu langkah (sebutkan jika index.html dan e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html juga ingin ikut diubah).
+
+
+Convert to PDF
+terapkan dengan Genap di atas Ganjil dalam tahun pelajaran yang sama
+
+Perubahan sudah diterapkan pada e_raport_mdtu_ar_rasyid_realtime_tapel.html (5.775 menjadi 5.810 baris) agar tapel yang lebih lama otomatis berada di bawahnya, dengan Genap di atas Ganjil dalam tahun pelajaran yang sama.
+
+HTML icon
+e_raport_mdtu_ar_rasyid_realtime_tapel
+ HTML 
+Ringkasan Perubahan
+Helper pengurutan (baris 435–464): Menambahkan getSemesterStartYear(), getSemesterRank(), dan sortSemestersDesc() tepat setelah normTapel(). Tahun pelajaran diurutkan menurun (mendukung pemisah / maupun -), peringkat semester genap/ii/2 (2) ditempatkan di atas ganjil/i/1 (1) dan label tanpa penanda semester (0), label tanpa tahun pelajaran diletakkan paling bawah, serta spasi berlebih dipangkas dan duplikat persis dibersihkan.
+
+Normalisasi data (baris 572–575): Di normalizeState(), obj.semesters langsung dirapikan dengan sortSemestersDesc(...) (fallback ke DEFAULT_SEMESTERS bila kosong), sehingga data dari localStorage, sinkronisasi realtime Supabase, dan restore JSON otomatis ikut urut.
+
+Penambahan tapel baru (baris 5350–5351): Di addSemesterItem(), state.semesters.unshift(val) diganti menjadi state.semesters.push(val) diikuti state.semesters = sortSemestersDesc(state.semesters). Karena state.semesters selalu terurut, dropdown login (#login-sem), daftar di modal Pilih & Kelola Semester, serta indeks aksi pilih/hapus tetap sinkron.
+
+Verifikasi
+Uji logika (5 skenario via padanan Python): Penambahan 2021/2022 Genap berada di bawah 2022/2023 Ganjil, penambahan 2022/2023 Genap berada tepat di atas 2022/2023 Ganjil, penambahan 2027/2028 Ganjil & Genap berada paling atas (Genap di atas Ganjil), serta daftar acak dengan duplikat, spasi berlebih, format -, angka Romawi/1–2, dan label tanpa tahun semuanya lulus.
+
+Cek struktur: Tidak ada state.semesters.unshift yang tersisa dan keseimbangan tanda kurung {} / () pada kode tambahan sudah terverifikasi (engine JavaScript seperti node tidak tersedia di lingkungan ini, sehingga Anda tetap disarankan mencoba langsung di browser saat membuka file).
+
+Apakah Anda ingin perubahan yang sama juga diterapkan pada index.html dan e_raport_mdtu_ar_rasyid_lengkap_final_import_excel_rapi.html?
+
+
+Convert to PDF
+
+
+
+
+
+
+Your Kementerian Pendidikan dan Kebudayaan Indonesia (SMP) chats aren’t used to improve our models. Gemini is AI and can make mistakes. Your privacy & GeminiOpens in a new window
+
+Convert chat to PDF
+Convert chat to PDF
+Open this chat in Acrobat
+Structuring academic scheduling logic
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -432,6 +3517,37 @@
       return m ? m[0] : s;
     }
 
+    function getSemesterStartYear(label) {
+      const m = String(label || '').match(/(\d{4})\s*[\/-]\s*(\d{4})/);
+      return m ? parseInt(m[1], 10) : -1;
+    }
+
+    function getSemesterRank(label) {
+      const s = String(label || '').toLowerCase();
+      if (s.includes('genap')) return 2;
+      if (s.includes('ganjil')) return 1;
+      if (/\b(ii|2)\b/.test(s)) return 2;
+      if (/\b(i|1)\b/.test(s)) return 1;
+      return 0;
+    }
+
+    function sortSemestersDesc(list) {
+      const unique = [];
+      const seen = new Set();
+      (Array.isArray(list) ? list : []).forEach((v) => {
+        const s = String(v || '').trim();
+        if (s && !seen.has(s)) {
+          seen.add(s);
+          unique.push(s);
+        }
+      });
+      return unique.sort((a, b) => {
+        const yearDiff = getSemesterStartYear(b) - getSemesterStartYear(a);
+        if (yearDiff !== 0) return yearDiff;
+        return getSemesterRank(b) - getSemesterRank(a);
+      });
+    }
+
     function getActiveTapel() {
       const fromLabel = normTapel(ui?.activeSemesterLabel || '');
       if (/\d{4}\/\d{4}/.test(fromLabel)) return fromLabel;
@@ -538,7 +3654,10 @@
         obj.madrasah.ahuYayasan = DEFAULT_AHU_YAYASAN;
       }
       obj.texts = { ...DEFAULT_TEXTS, ...(obj.texts || {}) };
-      if (!Array.isArray(obj.semesters) || !obj.semesters.length) obj.semesters = [...DEFAULT_SEMESTERS];
+      obj.semesters = sortSemestersDesc(
+        Array.isArray(obj.semesters) && obj.semesters.length ? obj.semesters : DEFAULT_SEMESTERS
+      );
+      if (!obj.semesters.length) obj.semesters = [...DEFAULT_SEMESTERS];
       obj.pins = { admin: '1234', guru: '0000', ...(obj.pins || {}) };
       obj.weights = { tugas: 10, harian: 20, uts: 30, uas: 40, ...(obj.weights || {}) };
       obj.kkm = obj.kkm && typeof obj.kkm === 'object' ? obj.kkm : base.kkm;
@@ -5313,7 +8432,8 @@
       const val = String(inp?.value || '').trim();
       if (!val) { showToast('Isi nama semester terlebih dahulu'); return; }
       if (!state.semesters.includes(val)) {
-        state.semesters.unshift(val);
+        state.semesters.push(val);
+        state.semesters = sortSemestersDesc(state.semesters);
         ui.activeSemesterLabel = val;
         loginUi.semester = val;
         ui.sem = val.toLowerCase().includes('genap') ? '2' : '1';
@@ -5773,3 +8893,5 @@
   </script>
 </body>
 </html>
+e_raport_mdtu_ar_rasyid_realtime_tapel.html
+Displaying e_raport_mdtu_ar_rasyid_realtime_tapel.html.
